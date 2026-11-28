@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
-import '../../../core/widgets/icon_badge.dart';
-import '../../../core/services/notification_service.dart';
 
 class HealthScreen extends StatefulWidget {
   final AppState appState;
 
-  const HealthScreen({Key? key, required this.appState}) : super(key: key);
+  const HealthScreen({super.key, required this.appState});
 
   @override
   State<HealthScreen> createState() => _HealthScreenState();
@@ -18,7 +16,6 @@ class _HealthScreenState extends State<HealthScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _pulseCtrl;
   late Animation<double> _pulseAnim;
-  bool _waterPulsing = false;
 
   @override
   void initState() {
@@ -52,92 +49,52 @@ class _HealthScreenState extends State<HealthScreen>
     return Scaffold(
       backgroundColor: AppTheme.bgSand,
       appBar: AppBar(
-        title: const Text('Balance & Hábitos'),
-        actions: [
-          IconButton(
-            tooltip: 'Activar recordatorio de agua',
-            icon: const Icon(Icons.notifications_outlined, color: AppTheme.primary),
-            onPressed: () {
-              final left = metrics.waterGlassesTarget - metrics.waterGlassesCurrent;
-              NotificationService().showWaterReminder(glassesRemaining: left > 0 ? left : 1);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Notificación de recordatorio de agua enviada.'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            },
-          ),
-        ],
+        backgroundColor: AppTheme.bgSand,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: null,
+        toolbarHeight: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: AppTheme.screenPaddingHorizontal,
+          vertical: 20,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Streak Header
+            // ── Encabezado simple con racha ─────────────────────────────
             FadeSlideIn(
               delay: const Duration(milliseconds: 0),
-              child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderSubtle),
-                ),
-                child: Row(
-                  children: [
-                    const IconBadge(
-                      icon: Icons.spa_rounded,
-                      color: AppTheme.primary,
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${metrics.healthStreakDays} días en equilibrio',
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textMain,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          const Text(
-                            'El descanso y la hidratación potencian tu memoria.',
-                            style:
-                                TextStyle(fontSize: 12, color: AppTheme.textSub),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('EQUILIBRIO', style: AppTheme.sectionTitleStyle),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${metrics.healthStreakDays} días en equilibrio',
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
 
-            // Water Section
+            const SizedBox(height: AppTheme.sectionSpacing),
+
+            // ── AGUA ─────────────────────────────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 80),
-              child: _buildSectionHeader(
-                  'Hidratación',
-                  '${metrics.waterGlassesCurrent} de ${metrics.waterGlassesTarget} vasos'),
+              delay: const Duration(milliseconds: 60),
+              child: Text('AGUA', style: AppTheme.sectionTitleStyle),
             ),
+            const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 120),
+              delay: const Duration(milliseconds: 100),
               child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderSubtle),
-                ),
+                padding: const EdgeInsets.all(20),
+                decoration: AppTheme.cardDecoration,
                 child: Column(
                   children: [
-                    // Animated water drops row
+                    // Drops row (interactive)
                     AnimatedBuilder(
                       animation: _pulseAnim,
                       builder: (context, _) {
@@ -146,56 +103,47 @@ class _HealthScreenState extends State<HealthScreen>
                           children: List.generate(metrics.waterGlassesTarget, (i) {
                             final filled = i < metrics.waterGlassesCurrent;
                             final isJustFilled = i == metrics.waterGlassesCurrent - 1;
-                            final scale =
-                                (isJustFilled && _pulseCtrl.isAnimating)
-                                    ? _pulseAnim.value
-                                    : 1.0;
-                            return Transform.scale(
-                              scale: scale,
-                              child: Icon(
-                                filled
-                                    ? Icons.water_drop
-                                    : Icons.water_drop_outlined,
-                                size: 26,
-                                color: filled
-                                    ? AppTheme.healthWater
-                                    : AppTheme.borderSubtle,
+                            final scale = (isJustFilled && _pulseCtrl.isAnimating)
+                                ? _pulseAnim.value
+                                : 1.0;
+                            return GestureDetector(
+                              onTap: filled ? null : _onWaterTap,
+                              child: Transform.scale(
+                                scale: scale,
+                                child: Icon(
+                                  filled
+                                      ? Icons.water_drop
+                                      : Icons.water_drop_outlined,
+                                  size: 28,
+                                  color: filled
+                                      ? AppTheme.water
+                                      : AppTheme.borderSubtle,
+                                ),
                               ),
                             );
                           }),
                         );
                       },
                     ),
-                    const SizedBox(height: 8),
-                    // Animated progress bar for water
-                    AnimatedProgressBar(
-                      value: metrics.waterGlassesTarget > 0
-                          ? metrics.waterGlassesCurrent /
-                              metrics.waterGlassesTarget
-                          : 0,
-                      color: AppTheme.healthWater,
-                      height: 5,
-                    ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
+                    // Add water button
                     BounceTap(
                       onTap: _onWaterTap,
                       child: Container(
-                        height: 42,
+                        height: 44,
                         decoration: BoxDecoration(
-                          border: Border.all(color: AppTheme.healthWater),
-                          borderRadius: BorderRadius.circular(10),
+                          color: AppTheme.tint(AppTheme.water),
+                          borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: const [
-                            Icon(Icons.add,
-                                size: 18, color: AppTheme.healthWater),
-                            SizedBox(width: 6),
+                          children: [
+                            Icon(Icons.add, size: 18, color: AppTheme.water),
+                            const SizedBox(width: 6),
                             Text(
-                              'Registrar 1 vaso de agua',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                color: AppTheme.healthWater,
+                              '+ Vaso de agua',
+                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                color: AppTheme.water,
                               ),
                             ),
                           ],
@@ -206,58 +154,46 @@ class _HealthScreenState extends State<HealthScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 20),
 
-            // Sleep Section
+            const SizedBox(height: AppTheme.sectionSpacing),
+
+            // ── SUEÑO ─────────────────────────────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 180),
-              child: _buildSectionHeader(
-                  'Sueño y Descanso', '${metrics.sleepHoursLastNight} horas'),
+              delay: const Duration(milliseconds: 160),
+              child: Text('SUEÑO', style: AppTheme.sectionTitleStyle),
             ),
+            const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 220),
+              delay: const Duration(milliseconds: 200),
               child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderSubtle),
-                ),
+                padding: const EdgeInsets.all(20),
+                decoration: AppTheme.cardDecoration,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text('Horas anoche:',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 13)),
-                        AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 300),
-                          transitionBuilder: (child, anim) =>
-                              FadeTransition(opacity: anim, child: child),
-                          child: Text(
-                            '${metrics.sleepHoursLastNight}h / 8.0h meta',
-                            key: ValueKey(metrics.sleepHoursLastNight),
-                            style: const TextStyle(
-                                color: AppTheme.healthSleep,
-                                fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                      ],
+                    // Big value
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      transitionBuilder: (child, anim) =>
+                          FadeTransition(opacity: anim, child: child),
+                      child: Text(
+                        '${metrics.sleepHoursLastNight} h',
+                        key: ValueKey(metrics.sleepHoursLastNight),
+                        style: AppTheme.metricNumberColored(AppTheme.sleep),
+                      ),
                     ),
-                    const SizedBox(height: 6),
-                    AnimatedProgressBar(
-                      value: (metrics.sleepHoursLastNight / 8.0).clamp(0, 1),
-                      color: AppTheme.healthSleep,
-                      height: 5,
+                    const SizedBox(height: 2),
+                    Text(
+                      'Meta: ${metrics.sleepHoursTarget} h',
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
+                    const SizedBox(height: 14),
                     Slider(
                       value: metrics.sleepHoursLastNight,
                       min: 3.0,
                       max: 12.0,
                       divisions: 18,
-                      activeColor: AppTheme.healthSleep,
+                      activeColor: AppTheme.sleep,
                       label: '${metrics.sleepHoursLastNight}h',
                       onChanged: (val) => widget.appState
                           .updateSleep(double.parse(val.toStringAsFixed(1))),
@@ -266,85 +202,74 @@ class _HealthScreenState extends State<HealthScreen>
                 ),
               ),
             ),
-            const SizedBox(height: 20),
 
-            // Exercise Section
+            const SizedBox(height: AppTheme.sectionSpacing),
+
+            // ── MOVIMIENTO ───────────────────────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 280),
-              child: _buildSectionHeader(
-                  'Movimiento',
-                  '${metrics.exerciseMinutesCurrent} de ${metrics.exerciseMinutesTarget} min'),
+              delay: const Duration(milliseconds: 260),
+              child: Text('MOVIMIENTO', style: AppTheme.sectionTitleStyle),
             ),
+            const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 320),
+              delay: const Duration(milliseconds: 300),
               child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderSubtle),
-                ),
+                padding: const EdgeInsets.all(20),
+                decoration: AppTheme.cardDecoration,
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Value display
+                    Text(
+                      '${metrics.exerciseMinutesCurrent} / ${metrics.exerciseMinutesTarget} min',
+                      style: AppTheme.metricNumberColored(AppTheme.movement),
+                    ),
+                    const SizedBox(height: 14),
+                    // Single progress bar
                     AnimatedProgressBar(
                       value: metrics.exerciseProgress,
-                      color: AppTheme.healthActive,
+                      color: AppTheme.movement,
                       height: 7,
                       duration: const Duration(milliseconds: 1100),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 16),
+                    // Activity chips
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        _buildExerciseBtn('15m Caminata', 15),
-                        _buildExerciseBtn('30m Ejercicio', 30),
-                        _buildExerciseBtn('20m Yoga', 20),
+                        _buildExerciseChip('15m Caminata', 15),
+                        _buildExerciseChip('30m Ejercicio', 30),
+                        _buildExerciseChip('20m Yoga', 20),
                       ],
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 20),
+
+            const SizedBox(height: 32),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSectionHeader(String title, String subtitle) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0, left: 2.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          Text(
-            subtitle,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExerciseBtn(String label, int minutes) {
+  Widget _buildExerciseChip(String label, int minutes) {
     return BounceTap(
       onTap: () => widget.appState.logExercise(minutes),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          border: Border.all(color: AppTheme.borderSubtle),
-          borderRadius: BorderRadius.circular(8),
+          color: AppTheme.tint(AppTheme.movement),
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: Text(label,
-            style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.healthActive)),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: AppTheme.movement,
+            fontSize: 11,
+          ),
+        ),
       ),
     );
   }

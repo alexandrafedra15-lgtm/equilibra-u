@@ -210,10 +210,10 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                         child: const Text(
                           'Equilibra-',
                           style: TextStyle(
-                            fontFamily: 'serif',
+                            fontFamily: AppTheme.fontSerif,
                             fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1F6B4E),
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.primary,
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -226,10 +226,10 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                         child: const Text(
                           'U',
                           style: TextStyle(
-                            fontFamily: 'serif',
+                            fontFamily: AppTheme.fontSerif,
                             fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFF26B4E),
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.accentRose,
                             letterSpacing: -0.5,
                           ),
                         ),
@@ -246,9 +246,10 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                     'Tu equilibrio, entre clase y clase.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
+                      fontFamily: AppTheme.fontSans,
                       fontSize: 13,
                       fontStyle: FontStyle.italic,
-                      color: Color(0xFF5E6B65),
+                      color: AppTheme.textSecondary,
                       fontWeight: FontWeight.w400,
                       letterSpacing: -0.2,
                     ),

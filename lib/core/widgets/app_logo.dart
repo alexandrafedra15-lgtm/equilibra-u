@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 class AppLogo extends StatelessWidget {
   final double size;
@@ -30,19 +31,19 @@ class AppLogo extends StatelessWidget {
             textAlign: TextAlign.center,
             text: TextSpan(
               style: TextStyle(
-                fontFamily: 'serif',
+                fontFamily: AppTheme.fontSerif,
                 fontSize: (size * 0.36).clamp(18.0, 32.0),
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w600,
                 letterSpacing: -0.5,
               ),
               children: const [
                 TextSpan(
                   text: 'Equilibra-',
-                  style: TextStyle(color: Color(0xFF1F6B4E)),
+                  style: TextStyle(color: AppTheme.primary),
                 ),
                 TextSpan(
                   text: 'U',
-                  style: TextStyle(color: Color(0xFFF26B4E)),
+                  style: TextStyle(color: AppTheme.accentRose),
                 ),
               ],
             ),
@@ -54,9 +55,10 @@ class AppLogo extends StatelessWidget {
             'Tu equilibrio, entre clase y clase.',
             textAlign: TextAlign.center,
             style: TextStyle(
+              fontFamily: AppTheme.fontSans,
               fontSize: 13,
               fontStyle: FontStyle.italic,
-              color: Color(0xFF5E6B65),
+              color: AppTheme.textSecondary,
               fontWeight: FontWeight.w400,
               letterSpacing: -0.2,
             ),

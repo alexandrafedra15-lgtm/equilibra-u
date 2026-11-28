@@ -39,6 +39,33 @@ class AppTheme {
   static const Color textSub       = textSecondary;
   static const Color textLight     = Color(0xFF9EA39F); // Para detalles discretos
 
+  // ─── Espaciados y Reglas de Maquetación ─────────────────────────────────
+  static const double sectionSpacing = 32.0;
+  static const double screenPaddingHorizontal = 24.0;
+  static const double cardRadius = 24.0;
+
+  /// Tarjetas sin borde: fondo blanco, radio 24, sombra suave (blur 24, offset 0,8, opacidad 5%).
+  static BoxDecoration get cardDecoration => BoxDecoration(
+    color: surface,
+    borderRadius: BorderRadius.circular(cardRadius),
+    boxShadow: [
+      BoxShadow(
+        color: const Color(0xFF1E2B26).withOpacity(0.05),
+        blurRadius: 24,
+        offset: const Offset(0, 8),
+      ),
+    ],
+  );
+
+  /// Títulos de sección con labelSmall (12, mayúsculas, primary al 60%).
+  static TextStyle get sectionTitleStyle => const TextStyle(
+    fontFamily: fontSans,
+    fontWeight: FontWeight.w600,
+    fontSize: 12,
+    letterSpacing: 1.2,
+    color: Color(0x991F6B4E), // primary al 60%
+  );
+
   // ─── Helpers ─────────────────────────────────────────────────────────────
   /// Helper tint(color) = color con opacidad 0.14 para fondos de chips, íconos y tarjetas pequeñas.
   static Color tint(Color color) => color.withOpacity(0.14);
@@ -152,8 +179,8 @@ class AppTheme {
         color: surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: borderSubtle, width: 1),
+          borderRadius: BorderRadius.circular(cardRadius),
+          side: BorderSide.none,
         ),
       ),
       appBarTheme: const AppBarTheme(

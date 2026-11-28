@@ -44,9 +44,26 @@ class _MainScaffoldState extends State<MainScaffold> {
 
         return Scaffold(
           backgroundColor: AppTheme.bgSand,
-          body: IndexedStack(
-            index: _currentIndex,
-            children: screens,
+          body: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) {
+              return FadeTransition(
+                opacity: animation,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0.04, 0),
+                    end: Offset.zero,
+                  ).animate(animation),
+                  child: child,
+                ),
+              );
+            },
+            child: KeyedSubtree(
+              key: ValueKey(_currentIndex),
+              child: screens[_currentIndex],
+            ),
           ),
           bottomNavigationBar: Container(
             decoration: const BoxDecoration(

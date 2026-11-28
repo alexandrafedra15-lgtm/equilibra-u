@@ -42,15 +42,24 @@ class AppHaptics {
 /// Tarjeta que aparece con un fade + slide suave al construirse
 class FadeSlideIn extends StatefulWidget {
   final Widget child;
-  final Duration delay;
+  final Duration? delay;
+  final int? index;
   final double offsetY;
 
   const FadeSlideIn({
-    Key? key,
+    super.key,
     required this.child,
-    this.delay = Duration.zero,
-    this.offsetY = 20.0,
-  }) : super(key: key);
+    this.delay,
+    this.index,
+    this.offsetY = 16.0,
+  });
+
+  Duration get effectiveDelay {
+    if (index != null) {
+      return Duration(milliseconds: (index! * 60).clamp(0, 400));
+    }
+    return delay ?? Duration.zero;
+  }
 
   @override
   State<FadeSlideIn> createState() => _FadeSlideInState();
@@ -68,7 +77,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 480),
+      duration: const Duration(milliseconds: 400),
     );
     _opacity = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
     _slide = Tween<Offset>(
@@ -76,10 +85,11 @@ class _FadeSlideInState extends State<FadeSlideIn>
       end: Offset.zero,
     ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
 
-    if (widget.delay == Duration.zero) {
+    final effectiveDelay = widget.effectiveDelay;
+    if (effectiveDelay == Duration.zero) {
       _ctrl.forward();
     } else {
-      _timer = Timer(widget.delay, () {
+      _timer = Timer(effectiveDelay, () {
         if (mounted) _ctrl.forward();
       });
     }

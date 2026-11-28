@@ -22,6 +22,14 @@ class _UPadAppState extends State<UPadApp> {
       title: 'Equilibra-U',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
+      builder: (context, child) {
+        return ScrollConfiguration(
+          behavior: const ScrollBehavior().copyWith(
+            physics: const BouncingScrollPhysics(),
+          ),
+          child: child ?? const SizedBox(),
+        );
+      },
       home: AnimatedSplashScreen(appState: _appState),
     );
   }

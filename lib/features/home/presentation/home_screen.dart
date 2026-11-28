@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
-import '../../../core/widgets/icon_badge.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../tasks/models/task_model.dart';
 import '../../pomodoro/presentation/pomodoro_screen.dart';
@@ -10,7 +9,7 @@ import '../../pomodoro/presentation/pomodoro_screen.dart';
 class HomeScreen extends StatefulWidget {
   final AppState appState;
 
-  const HomeScreen({Key? key, required this.appState}) : super(key: key);
+  const HomeScreen({super.key, required this.appState});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -50,6 +49,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() => _xpToasts.removeWhere((t) => t.id == id));
   }
 
+  String _getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Buenos días';
+    if (hour < 19) return 'Buenas tardes';
+    return 'Buenas noches';
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = widget.appState;
@@ -64,7 +70,10 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           SafeArea(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTheme.screenPaddingHorizontal,
+                vertical: 20.0,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -73,24 +82,25 @@ class _HomeScreenState extends State<HomeScreen> {
                     delay: const Duration(milliseconds: 0),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'EQUILIBRA-U',
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                color: AppTheme.primary,
-                                letterSpacing: 2.0,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'EQUILIBRA-U',
+                                style: AppTheme.sectionTitleStyle,
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Buen día, ${appState.userStats.studentName.split(' ').first}',
-                              style: Theme.of(context).textTheme.headlineMedium,
-                            ),
-                          ],
+                              const SizedBox(height: 4),
+                              Text(
+                                '${_getGreeting()}, ${appState.userStats.studentName}',
+                                style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 30),
+                              ),
+                            ],
+                          ),
                         ),
+                        const SizedBox(width: 12),
                         Row(
                           children: [
                             BounceTap(
@@ -99,13 +109,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               child: Container(
                                 padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.surfaceCard,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppTheme.borderSubtle),
+                                decoration: AppTheme.cardDecoration,
+                                child: const Icon(
+                                  Icons.timer_outlined,
+                                  color: AppTheme.primary,
+                                  size: 20,
                                 ),
-                                child: const Icon(Icons.timer_outlined,
-                                    color: AppTheme.primary, size: 20),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -113,31 +122,35 @@ class _HomeScreenState extends State<HomeScreen> {
                               animation: appState,
                               builder: (_, __) => Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.surfaceCard,
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: AppTheme.borderSubtle),
+                                  horizontal: 12,
+                                  vertical: 8,
                                 ),
+                                decoration: AppTheme.cardDecoration,
                                 child: Row(
                                   children: [
-                                    const Icon(Icons.bolt,
-                                        color: AppTheme.accentRose, size: 16),
+                                    const Icon(
+                                      Icons.bolt_rounded,
+                                      color: AppTheme.accentSand,
+                                      size: 16,
+                                    ),
                                     const SizedBox(width: 4),
                                     AnimatedCounter(
                                       value: appState.userStats.currentXp,
                                       style: const TextStyle(
+                                        fontFamily: AppTheme.fontSans,
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: AppTheme.textMain,
+                                        color: AppTheme.textPrimary,
                                       ),
                                     ),
                                     const Text(
                                       ' XP',
                                       style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppTheme.textSub),
+                                        fontFamily: AppTheme.fontSans,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppTheme.textSecondary,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -148,207 +161,127 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
 
-                  // ── Canvas Card ──────────────────────────────────────────
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 60),
-                    child: BounceTap(
-                      scaleFactor: 0.97,
-                      onTap: () => showDialog(
-                        context: context,
-                        builder: (_) =>
-                            CanvasConnectDialog(appState: appState),
-                      ),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceCard,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppTheme.borderSubtle),
+                  const SizedBox(height: AppTheme.sectionSpacing),
+
+                  // ── Conectar Canvas (solo si NO está conectado) ───────────
+                  if (!appState.canvasService.isConnected) ...[
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 60),
+                      child: BounceTap(
+                        scaleFactor: 0.98,
+                        onTap: () => showDialog(
+                          context: context,
+                          builder: (_) => CanvasConnectDialog(appState: appState),
                         ),
-                        child: Row(
-                          children: [
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 300),
-                              child: IconBadge(
-                                key: ValueKey(appState.canvasService.isConnected),
-                                icon: appState.canvasService.isConnected
-                                    ? Icons.check_circle_rounded
-                                    : Icons.school_rounded,
-                                color: appState.canvasService.isConnected
-                                    ? AppTheme.primary
-                                    : AppTheme.canvasBrand,
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          decoration: AppTheme.cardDecoration,
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: AppTheme.tint(AppTheme.canvasBrand),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: const Icon(
+                                  Icons.school_rounded,
+                                  color: AppTheme.canvasBrand,
+                                  size: 18,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  AnimatedSwitcher(
-                                    duration: const Duration(milliseconds: 300),
-                                    child: Text(
-                                      appState.canvasService.isConnected
-                                          ? 'Canvas Sincronizado'
-                                          : 'Conectar Canvas LMS',
-                                      key: ValueKey(appState.canvasService.isConnected),
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: AppTheme.textMain,
-                                      ),
-                                    ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Conectar Canvas LMS',
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: AppTheme.textPrimary,
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                  const SizedBox(height: 2),
-                                  const Text(
-                                    'Importa tus materias y fechas de entrega',
-                                    style: TextStyle(
-                                        fontSize: 12, color: AppTheme.textSub),
-                                  ),
-                                ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            const Icon(Icons.chevron_right,
-                                color: AppTheme.textSub, size: 20),
-                          ],
+                              const Icon(
+                                Icons.chevron_right_rounded,
+                                color: AppTheme.iconInactive,
+                                size: 20,
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
+                    const SizedBox(height: AppTheme.sectionSpacing),
+                  ],
+
+                  // ── Sección Hoy (Tarjeta Hero) ───────────────────────────
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 100),
+                    child: Text(
+                      'HOY',
+                      style: AppTheme.sectionTitleStyle,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  FadeSlideIn(
+                    delay: const Duration(milliseconds: 140),
+                    child: _TodayHeroCard(appState: appState),
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: AppTheme.sectionSpacing),
 
-                  // ── Habit KPIs ───────────────────────────────────────────
+                  // ── Sección Lo que viene ─────────────────────────────────
                   FadeSlideIn(
-                    delay: const Duration(milliseconds: 120),
+                    delay: const Duration(milliseconds: 180),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          'Equilibrio de Hoy',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: AppTheme.tint(AppTheme.primary),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            '${appState.healthMetrics.healthStreakDays}d seguidos',
-                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: AppTheme.primary,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 160),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _AnimatedKpiCard(
-                            icon: Icons.water_drop_rounded,
-                            label: 'Agua',
-                            value:
-                                '${appState.healthMetrics.waterGlassesCurrent}',
-                            unit: 'de ${appState.healthMetrics.waterGlassesTarget}',
-                            progress: appState.healthMetrics.waterProgress,
-                            accentColor: AppTheme.water,
-                            actionLabel: '+1',
-                            onAction: () => appState.addWaterGlass(),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _AnimatedKpiCard(
-                            icon: Icons.nights_stay_rounded,
-                            label: 'Sueño',
-                            value:
-                                '${appState.healthMetrics.sleepHoursLastNight}',
-                            unit: 'horas',
-                            progress: appState.healthMetrics.sleepProgress,
-                            accentColor: AppTheme.sleep,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _AnimatedKpiCard(
-                            icon: Icons.directions_run_rounded,
-                            label: 'Cuerpo',
-                            value:
-                                '${appState.healthMetrics.exerciseMinutesCurrent}m',
-                            unit: 'movido',
-                            progress: appState.healthMetrics.exerciseProgress,
-                            accentColor: AppTheme.accentRose,
-                            actionLabel: '+15m',
-                            onAction: () => appState.logExercise(15),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 26),
-
-                  // ── Entregas ────────────────────────────────────────────
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 200),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Próximas Entregas',
-                          style: Theme.of(context).textTheme.titleLarge,
+                          'LO QUE VIENE',
+                          style: AppTheme.sectionTitleStyle,
                         ),
                         Text(
-                          '${urgentTasks.length} pendientes',
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          urgentTasks.length == 1
+                              ? '1 pendiente'
+                              : '${urgentTasks.length} pendientes',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 12),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
 
                   if (urgentTasks.isEmpty)
                     FadeSlideIn(
-                      delay: const Duration(milliseconds: 240),
+                      delay: const Duration(milliseconds: 220),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            vertical: 24, horizontal: 16),
+                        padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
                         width: double.infinity,
-                        decoration: BoxDecoration(
-                          color: AppTheme.surfaceCard,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppTheme.borderSubtle),
-                        ),
-                        child: const Center(
+                        decoration: AppTheme.cardDecoration,
+                        child: Center(
                           child: Text(
-                            'Todas tus materias están al día.',
-                            style: TextStyle(
-                                color: AppTheme.textSub, fontSize: 13),
+                            'Nada pendiente. Respira.',
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: AppTheme.textSecondary,
+                              fontStyle: FontStyle.italic,
+                            ),
                           ),
                         ),
                       ),
                     )
                   else
                     ...urgentTasks.asMap().entries.map((e) => FadeSlideIn(
-                          delay: Duration(milliseconds: 240 + e.key * 50),
+                          delay: Duration(milliseconds: 220 + e.key * 50),
                           child: _AnimatedTaskRow(
                             task: e.value,
                             onToggle: () => appState.toggleTaskStatus(e.value),
                           ),
                         )),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 32),
                 ],
               ),
             ),
@@ -395,129 +328,224 @@ class _XpToastEntry {
   _XpToastEntry({required this.id, required this.amount});
 }
 
-// ─── Tarjeta KPI animada ─────────────────────────────────────────────────────
-class _AnimatedKpiCard extends StatefulWidget {
-  final dynamic icon;
-  final String label;
-  final String value;
-  final String unit;
-  final double progress;
-  final Color accentColor;
-  final String? actionLabel;
-  final VoidCallback? onAction;
+// ─── Tarjeta Hero de Hoy con Anillo de Progreso ──────────────────────────────
+class _TodayHeroCard extends StatelessWidget {
+  final AppState appState;
 
-  const _AnimatedKpiCard({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.unit,
-    required this.progress,
-    required this.accentColor,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  @override
-  State<_AnimatedKpiCard> createState() => _AnimatedKpiCardState();
-}
-
-class _AnimatedKpiCardState extends State<_AnimatedKpiCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _pulseCtrl;
-  late Animation<double> _pulse;
-
-  @override
-  void initState() {
-    super.initState();
-    _pulseCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 180),
-    );
-    _pulse = Tween<double>(begin: 1.0, end: 0.94).animate(
-      CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _pulseCtrl.dispose();
-    super.dispose();
-  }
-
-  void _handleAction() {
-    if (widget.onAction == null) return;
-    _pulseCtrl.forward().then((_) => _pulseCtrl.reverse());
-    widget.onAction!();
-  }
+  const _TodayHeroCard({required this.appState});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onAction != null ? _handleAction : null,
-      child: ScaleTransition(
-        scale: _pulse,
-        child: Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceCard,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppTheme.borderSubtle),
+    final metrics = appState.healthMetrics;
+    final waterRatio = metrics.waterGlassesTarget > 0
+        ? (metrics.waterGlassesCurrent / metrics.waterGlassesTarget).clamp(0.0, 1.0)
+        : 0.0;
+    final sleepRatio = (metrics.sleepHoursLastNight / 8.0).clamp(0.0, 1.0);
+    final exerciseRatio = metrics.exerciseMinutesTarget > 0
+        ? (metrics.exerciseMinutesCurrent / metrics.exerciseMinutesTarget).clamp(0.0, 1.0)
+        : 0.0;
+    final overallProgress = ((waterRatio + sleepRatio + exerciseRatio) / 3.0).clamp(0.0, 1.0);
+    final percent = (overallProgress * 100).round();
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTheme.primary, AppTheme.primaryDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.primaryDark.withOpacity(0.20),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconBadge(
-                    icon: widget.icon,
-                    color: widget.accentColor,
-                    size: 38,
-                    iconSize: 20,
-                  ),
-                  if (widget.actionLabel != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: widget.accentColor.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        widget.actionLabel!,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: widget.accentColor,
-                        ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Balance del día',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
                       ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                widget.value,
-                style: AppTheme.metricNumber.copyWith(
-                  fontSize: 24,
-                  color: widget.accentColor,
+                    const SizedBox(height: 4),
+                    Text(
+                      '${metrics.healthStreakDays} días en racha activa',
+                      style: const TextStyle(
+                        fontFamily: AppTheme.fontSans,
+                        fontSize: 13,
+                        color: Color(0xCCFFFFFF),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                widget.unit,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              AnimatedProgressBar(
-                value: widget.progress,
-                color: widget.accentColor,
-                height: 4,
+              // Anillo de progreso del día
+              SizedBox(
+                width: 68,
+                height: 68,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CustomPaint(
+                      size: const Size(68, 68),
+                      painter: _DayRingPainter(
+                        progress: overallProgress,
+                        trackColor: Colors.white.withOpacity(0.18),
+                        progressColor: AppTheme.leaf,
+                      ),
+                    ),
+                    Text(
+                      '$percent%',
+                      style: const TextStyle(
+                        fontFamily: AppTheme.fontSerif,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-        ),
+
+          const SizedBox(height: 20),
+          Divider(color: Colors.white.withOpacity(0.12), height: 1),
+          const SizedBox(height: 16),
+
+          // 3 Métricas en fila sin cajas ni bordes
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildMetricItem(
+                icon: Icons.water_drop_rounded,
+                iconColor: const Color(0xFF67D8E6),
+                value: '${metrics.waterGlassesCurrent}/${metrics.waterGlassesTarget}',
+                label: 'Agua',
+                onTap: () => appState.addWaterGlass(),
+              ),
+              _buildMetricItem(
+                icon: Icons.nights_stay_rounded,
+                iconColor: const Color(0xFFB4A8F8),
+                value: '${metrics.sleepHoursLastNight}h',
+                label: 'Sueño',
+                onTap: null,
+              ),
+              _buildMetricItem(
+                icon: Icons.directions_run_rounded,
+                iconColor: const Color(0xFFFFA892),
+                value: '${metrics.exerciseMinutesCurrent}m',
+                label: 'Cuerpo',
+                onTap: () => appState.logExercise(15),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
+
+  Widget _buildMetricItem({
+    required IconData icon,
+    required Color iconColor,
+    required String value,
+    required String label,
+    required VoidCallback? onTap,
+  }) {
+    final content = Column(
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: iconColor, size: 16),
+            const SizedBox(width: 4),
+            Text(
+              value,
+              style: const TextStyle(
+                fontFamily: AppTheme.fontSerif,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontSans,
+            fontSize: 12,
+            color: Color(0x99FFFFFF),
+          ),
+        ),
+      ],
+    );
+
+    if (onTap == null) return content;
+
+    return BounceTap(
+      onTap: onTap,
+      child: content,
+    );
+  }
+}
+
+class _DayRingPainter extends CustomPainter {
+  final double progress;
+  final Color trackColor;
+  final Color progressColor;
+
+  _DayRingPainter({
+    required this.progress,
+    required this.trackColor,
+    required this.progressColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const strokeWidth = 6.0;
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = (size.width - strokeWidth) / 2;
+
+    final trackPaint = Paint()
+      ..color = trackColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+
+    final progressPaint = Paint()
+      ..color = progressColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, trackPaint);
+    final sweepAngle = 2 * 3.141592653589793 * progress.clamp(0.0, 1.0);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -3.141592653589793 / 2,
+      sweepAngle,
+      false,
+      progressPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DayRingPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }
 
 // ─── Fila de tarea con animación de check ────────────────────────────────────
@@ -559,120 +587,114 @@ class _AnimatedTaskRowState extends State<_AnimatedTaskRow>
 
   @override
   Widget build(BuildContext context) {
-    return BounceTap(
-      onTap: null,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceCard,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppTheme.borderSubtle),
-        ),
-        child: Row(
-          children: [
-            GestureDetector(
-              onTap: _handleToggle,
-              child: ScaleTransition(
-                scale: _scale,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  switchInCurve: Curves.elasticOut,
-                  transitionBuilder: (child, anim) =>
-                      ScaleTransition(scale: anim, child: child),
-                  child: Icon(
-                    widget.task.status == TaskStatus.completada
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
-                    key: ValueKey(widget.task.status),
-                    color: widget.task.status == TaskStatus.completada
-                        ? AppTheme.primary
-                        : AppTheme.textSub,
-                    size: 22,
-                  ),
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: AppTheme.cardDecoration,
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: _handleToggle,
+            child: ScaleTransition(
+              scale: _scale,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                switchInCurve: Curves.elasticOut,
+                transitionBuilder: (child, anim) =>
+                    ScaleTransition(scale: anim, child: child),
+                child: Icon(
+                  widget.task.status == TaskStatus.completada
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  key: ValueKey(widget.task.status),
+                  color: widget.task.status == TaskStatus.completada
+                      ? AppTheme.primary
+                      : AppTheme.iconInactive,
+                  size: 22,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      if (widget.task.isFromCanvas)
-                        Container(
-                          margin: const EdgeInsets.only(right: 6),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 5, vertical: 1),
-                          decoration: BoxDecoration(
-                            color: AppTheme.canvasBrand.withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                          child: const Text(
-                            'CANVAS',
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.canvasBrand,
-                            ),
-                          ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (widget.task.isFromCanvas)
+                      Container(
+                        margin: const EdgeInsets.only(right: 6),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 5, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: AppTheme.tint(AppTheme.canvasBrand),
+                          borderRadius: BorderRadius.circular(4),
                         ),
-                      Expanded(
-                        child: Text(
-                          widget.task.courseName,
-                          style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: AppTheme.textSub),
-                          overflow: TextOverflow.ellipsis,
+                        child: const Text(
+                          'CANVAS',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.canvasBrand,
+                          ),
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 250),
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: widget.task.status == TaskStatus.completada
-                          ? AppTheme.textSub
-                          : AppTheme.textMain,
-                      decoration:
-                          widget.task.status == TaskStatus.completada
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
+                    Expanded(
+                      child: Text(
+                        widget.task.courseName,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontSize: 11,
+                          color: AppTheme.textSecondary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    child: Text(widget.task.title),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: widget.task.daysRemaining <= 1
-                    ? AppTheme.accentRose.withOpacity(0.1)
-                    : AppTheme.borderSubtle.withOpacity(0.5),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                '${widget.task.daysRemaining}d',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: widget.task.daysRemaining <= 1
-                      ? AppTheme.accentRose
-                      : AppTheme.textSub,
+                  ],
                 ),
+                const SizedBox(height: 2),
+                AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 250),
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontSans,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: widget.task.status == TaskStatus.completada
+                        ? AppTheme.textSecondary
+                        : AppTheme.textPrimary,
+                    decoration:
+                        widget.task.status == TaskStatus.completada
+                            ? TextDecoration.lineThrough
+                            : TextDecoration.none,
+                  ),
+                  child: Text(widget.task.title),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: widget.task.daysRemaining <= 1
+                  ? AppTheme.tint(AppTheme.accentRose)
+                  : AppTheme.surfaceSubtle,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              '${widget.task.daysRemaining}d',
+              style: TextStyle(
+                fontFamily: AppTheme.fontSans,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: widget.task.daysRemaining <= 1
+                    ? AppTheme.accentRose
+                    : AppTheme.textSecondary,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

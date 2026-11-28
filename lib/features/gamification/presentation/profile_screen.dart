@@ -414,8 +414,7 @@ class ProfileScreen extends StatelessWidget {
             children: [
               AnimatedCounter(
                 value: int.tryParse(value) ?? 0,
-                style: TextStyle(
-                    fontSize: 28, fontWeight: FontWeight.bold, color: color),
+                style: AppTheme.metricNumberColored(color).copyWith(fontSize: 28),
               ),
               const SizedBox(width: 4),
               Padding(

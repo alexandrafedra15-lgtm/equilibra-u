@@ -323,13 +323,14 @@ class _HealthScreenState extends State<HealthScreen>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title,
-              style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.textMain)),
-          Text(subtitle,
-              style: const TextStyle(fontSize: 12, color: AppTheme.textSub)),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          Text(
+            subtitle,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         ],
       ),
     );

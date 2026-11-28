@@ -76,24 +76,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'EQUILIBRA-U',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 2.0,
+                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                 color: AppTheme.primary,
+                                letterSpacing: 2.0,
                               ),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Buen día, ${appState.userStats.studentName.split(' ').first}',
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: AppTheme.textMain,
-                                letterSpacing: -0.5,
-                              ),
+                              style: Theme.of(context).textTheme.headlineMedium,
                             ),
                           ],
                         ),
@@ -245,26 +238,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Equilibrio de Hoy',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textMain,
-                          ),
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: AppTheme.primary.withOpacity(0.08),
+                            color: AppTheme.tint(AppTheme.primary),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
                             '${appState.healthMetrics.healthStreakDays}d seguidos',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                            style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: AppTheme.primary,
                             ),
                           ),
@@ -329,18 +316,13 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'Próximas Entregas',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.textMain,
-                          ),
+                          style: Theme.of(context).textTheme.titleLarge,
                         ),
                         Text(
                           '${urgentTasks.length} pendientes',
-                          style: const TextStyle(
-                              fontSize: 12, color: AppTheme.textSub),
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],
                     ),
@@ -518,18 +500,18 @@ class _AnimatedKpiCardState extends State<_AnimatedKpiCard>
                     ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               Text(
                 widget.value,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                  color: AppTheme.textMain,
+                style: AppTheme.metricNumber.copyWith(
+                  fontSize: 24,
+                  color: widget.accentColor,
                 ),
               ),
-              Text(widget.unit,
-                  style:
-                      const TextStyle(fontSize: 11, color: AppTheme.textSub)),
+              Text(
+                widget.unit,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 12),
+              ),
               const SizedBox(height: 8),
               AnimatedProgressBar(
                 value: widget.progress,

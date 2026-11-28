@@ -305,9 +305,8 @@ class _PomodoroScreenState extends State<PomodoroScreen>
                               child: Text(
                                 _formatTime(_secondsLeft),
                                 key: ValueKey(_secondsLeft ~/ 60),
-                                style: TextStyle(
+                                style: AppTheme.metricNumber.copyWith(
                                   fontSize: 48,
-                                  fontWeight: FontWeight.bold,
                                   color: color,
                                   letterSpacing: 2,
                                 ),

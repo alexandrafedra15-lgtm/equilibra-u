@@ -22,6 +22,22 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.13.1
+  flutter_native_splash: ^2.4.0
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/app_icon.png"
+  adaptive_icon_background: "#FAF4E8"
+  adaptive_icon_foreground: "assets/images/app_icon_foreground.png"
+
+flutter_native_splash:
+  color: "#FAF4E8"
+  image: "assets/images/logo_symbol_colored.png"
+  android_12:
+    color: "#FAF4E8"
+    image: "assets/images/logo_symbol_colored.png"
 
 flutter:
   uses-material-design: true

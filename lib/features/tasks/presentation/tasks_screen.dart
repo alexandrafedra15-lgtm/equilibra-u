@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../models/task_model.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_button.dart';
 
 class TasksScreen extends StatefulWidget {
   final AppState appState;
@@ -102,7 +104,7 @@ class _TasksScreenState extends State<TasksScreen> {
                     itemCount: filteredTasks.length,
                     itemBuilder: (context, index) {
                       return FadeSlideIn(
-                        delay: Duration(milliseconds: 40 * index),
+                        index: index,
                         child: _buildTaskCard(filteredTasks[index]),
                       );
                     },
@@ -144,98 +146,143 @@ class _TasksScreenState extends State<TasksScreen> {
 
   Widget _buildTaskCard(TaskModel task) {
     final isDone = task.status == TaskStatus.completada;
-    return BounceTap(
-      onTap: () => widget.appState.toggleTaskStatus(task),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
+    return Dismissible(
+      key: ValueKey(task.id),
+      background: Container(
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: AppTheme.cardDecoration,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (task.isFromCanvas)
-                  Container(
-                    margin: const EdgeInsets.only(right: 6),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppTheme.tint(AppTheme.canvasBrand),
-                      borderRadius: BorderRadius.circular(4),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+          color: AppTheme.primary,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        ),
+        alignment: Alignment.centerLeft,
+        child: const Icon(Icons.check_circle_rounded, color: Colors.white, size: 26),
+      ),
+      secondaryBackground: Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        decoration: BoxDecoration(
+          color: AppTheme.accentRose,
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        ),
+        alignment: Alignment.centerRight,
+        child: const Icon(Icons.delete_sweep_rounded, color: Colors.white, size: 26),
+      ),
+      onUpdate: (details) {
+        if (details.reached && !details.previousReached) {
+          try {
+            HapticFeedback.lightImpact();
+          } catch (_) {}
+        }
+      },
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          widget.appState.toggleTaskStatus(task);
+          return false;
+        } else {
+          widget.appState.tasks.removeWhere((t) => t.id == task.id);
+          widget.appState.storage.saveTasks(widget.appState.tasks);
+          widget.appState.notifyListeners();
+          return true;
+        }
+      },
+      child: BounceTap(
+        onTap: () => widget.appState.toggleTaskStatus(task),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.all(14),
+          decoration: AppTheme.cardDecoration,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (task.isFromCanvas)
+                    Container(
+                      margin: const EdgeInsets.only(right: 6),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppTheme.tint(AppTheme.canvasBrand),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'CANVAS',
+                        style: TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.canvasBrand,
+                        ),
+                      ),
                     ),
-                    child: const Text(
-                      'CANVAS',
+                  Text(
+                    task.courseName,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const Spacer(),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: isDone
+                          ? AppTheme.tint(AppTheme.primary)
+                          : AppTheme.tint(AppTheme.accentRose),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      isDone ? 'Listo' : '${task.daysRemaining}d',
                       style: TextStyle(
-                        fontSize: 9,
+                        fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.canvasBrand,
+                        color: isDone ? AppTheme.primary : AppTheme.accentRose,
                       ),
                     ),
                   ),
-                Text(
-                  task.courseName,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-                const Spacer(),
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 300),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: isDone
-                        ? AppTheme.tint(AppTheme.primary)
-                        : AppTheme.tint(AppTheme.accentRose),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    isDone ? 'Listo' : '${task.daysRemaining}d',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: isDone ? AppTheme.primary : AppTheme.accentRose,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 280),
-                  transitionBuilder: (child, anim) => ScaleTransition(
-                      scale: anim, child: FadeTransition(opacity: anim, child: child)),
-                  child: Icon(
-                    isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0.8, end: 1.0),
+                    duration: const Duration(milliseconds: 250),
+                    curve: Curves.elasticOut,
                     key: ValueKey(isDone),
-                    color: isDone ? AppTheme.primary : AppTheme.iconInactive,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 300),
-                    style: TextStyle(
-                      fontFamily: AppTheme.fontSans,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: isDone ? AppTheme.textSecondary : AppTheme.textPrimary,
-                      decoration: isDone ? TextDecoration.lineThrough : null,
+                    builder: (context, scale, child) => Transform.scale(
+                      scale: scale,
+                      child: child,
                     ),
-                    child: Text(task.title),
+                    child: Icon(
+                      isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                      color: isDone ? AppTheme.primary : AppTheme.iconInactive,
+                      size: 22,
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: AnimatedDefaultTextStyle(
+                      duration: const Duration(milliseconds: 300),
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontSans,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: isDone ? AppTheme.textSecondary : AppTheme.textPrimary,
+                        decoration: isDone ? TextDecoration.lineThrough : null,
+                      ),
+                      child: Text(task.title),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -280,7 +327,9 @@ class _TasksScreenState extends State<TasksScreen> {
                     const InputDecoration(labelText: 'Materia / Curso'),
               ),
               const SizedBox(height: 20),
-              BounceTap(
+              AppButton(
+                text: 'Guardar',
+                width: double.infinity,
                 onTap: () {
                   if (titleController.text.trim().isNotEmpty) {
                     widget.appState.addTask(
@@ -299,20 +348,6 @@ class _TasksScreenState extends State<TasksScreen> {
                     Navigator.of(context).pop();
                   }
                 },
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppTheme.primary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    'Guardar',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
               ),
               const SizedBox(height: 4),
             ],

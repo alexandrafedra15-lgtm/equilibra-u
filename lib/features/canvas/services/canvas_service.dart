@@ -194,9 +194,12 @@ class CanvasService {
 
     final response = await _get('$baseUrl/api/v1/users/self');
     final data = jsonDecode(response.body);
-    if (data is Map<String, dynamic> && data.containsKey('name')) {
-      connectedUserName = data['name'] as String? ?? 'Estudiante';
-      return connectedUserName!;
+    if (data is Map<String, dynamic>) {
+      final name = data['name'] ?? data['short_name'];
+      if (name != null && name.toString().trim().isNotEmpty) {
+        connectedUserName = name.toString().trim();
+        return connectedUserName!;
+      }
     }
     connectedUserName = 'Estudiante';
     return connectedUserName!;

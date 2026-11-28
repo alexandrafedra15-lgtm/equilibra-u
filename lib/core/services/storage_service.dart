@@ -17,6 +17,7 @@ class StorageService {
   static const String _keyCanvasToken = 'eq_canvas_token';
   static const String _keyCanvasIsDemo = 'eq_canvas_is_demo';
   static const String _keyCanvasLastSync = 'eq_canvas_last_sync';
+  static const String _keyNameEditedByUser = 'eq_name_edited_by_user';
 
   // ─── Autenticación & Rol ────────────────────────────────────────────────────
   Future<void> saveAuthUser(AuthUser user) async {
@@ -227,5 +228,15 @@ class StorageService {
     final raw = prefs.getString(_keyCanvasLastSync);
     if (raw == null) return null;
     return DateTime.tryParse(raw);
+  }
+
+  Future<void> setNameEditedByUser(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyNameEditedByUser, value);
+  }
+
+  Future<bool> isNameEditedByUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyNameEditedByUser) ?? false;
   }
 }

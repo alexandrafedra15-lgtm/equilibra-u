@@ -140,6 +140,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     final minHeight = kToolbarHeight + MediaQuery.of(context).padding.top;
                     final delta = maxHeight - minHeight;
                     final progress = ((constraints.maxHeight - minHeight) / (delta > 0 ? delta : 1.0)).clamp(0.0, 1.0);
+                    final rawName = appState.userStats.studentName.trim();
+                    final firstName = rawName.isNotEmpty ? rawName.split(RegExp(r'\s+')).first : 'Estudiante';
 
                     return FlexibleSpaceBar(
                       collapseMode: CollapseMode.parallax,
@@ -150,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       title: Opacity(
                         opacity: (1.0 - progress).clamp(0.0, 1.0),
                         child: Text(
-                          '${_getGreeting()}, ${appState.userStats.studentName}',
+                          '${_getGreeting()}, $firstName',
                           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -174,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '${_getGreeting()}, ${appState.userStats.studentName}',
+                                '${_getGreeting()}, $firstName',
                                 style: Theme.of(context).textTheme.displayLarge?.copyWith(fontSize: 26),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

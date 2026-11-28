@@ -22,6 +22,7 @@ class AppState extends ChangeNotifier {
   bool isInitialized = false;
   AuthUser? currentUser;
   DateTime? lastCanvasSync;
+  bool nameEditedByUser = false;
 
   AppState() {
     healthMetrics = HealthMetrics();
@@ -35,6 +36,7 @@ class AppState extends ChangeNotifier {
     try {
       currentUser = await storage.loadAuthUser();
       await storage.loadUserStats(userStats);
+      nameEditedByUser = await storage.isNameEditedByUser();
       if (currentUser != null && currentUser!.studentName.isNotEmpty) {
         userStats.studentName = currentUser!.studentName;
       }
@@ -216,6 +218,15 @@ class AppState extends ChangeNotifier {
       // Bonus XP
       awardXp(150, reason: 'Conexión exitosa con Canvas');
 
+      // Si no fue editado a mano por el usuario y es real, sincronizar studentName
+      if (!nameEditedByUser && !demo) {
+        final canvasName = canvasService.connectedUserName;
+        if (canvasName != null && canvasName.trim().isNotEmpty) {
+          userStats.studentName = canvasName.trim();
+          await storage.saveUserStats(userStats);
+        }
+      }
+
       // Desbloquea logro solo si fue sincronización real (no demo)
       if (!demo) {
         try {
@@ -228,7 +239,13 @@ class AppState extends ChangeNotifier {
       }
 
       if (currentUser != null) {
-        currentUser = currentUser!.copyWith(isCanvasConnected: true);
+        currentUser = currentUser!.copyWith(
+          isCanvasConnected: true,
+          role: demo ? StudentRole.invitado : StudentRole.institucional,
+          studentName: (!nameEditedByUser && !demo && canvasService.connectedUserName != null)
+              ? canvasService.connectedUserName!.trim()
+              : currentUser!.studentName,
+        );
         await storage.saveAuthUser(currentUser!);
       }
     } finally {
@@ -303,7 +320,10 @@ class AppState extends ChangeNotifier {
     await storage.clearCanvasCredentials();
     lastCanvasSync = null;
     if (currentUser != null) {
-      currentUser = currentUser!.copyWith(isCanvasConnected: false);
+      currentUser = currentUser!.copyWith(
+        isCanvasConnected: false,
+        role: StudentRole.invitado,
+      );
       await storage.saveAuthUser(currentUser!);
     }
     notifyListeners();
@@ -396,6 +416,8 @@ class AppState extends ChangeNotifier {
     required int waterTarget,
     required double sleepTarget,
   }) {
+    nameEditedByUser = true;
+    storage.setNameEditedByUser(true);
     userStats.studentName = name;
     userStats.university = university;
     userStats.career = career;

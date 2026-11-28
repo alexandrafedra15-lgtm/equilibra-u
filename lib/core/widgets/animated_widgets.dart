@@ -189,6 +189,7 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar>
 class BounceTap extends StatefulWidget {
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
   final double scaleFactor;
   final bool enableHaptic;
 
@@ -196,6 +197,7 @@ class BounceTap extends StatefulWidget {
     Key? key,
     required this.child,
     this.onTap,
+    this.onLongPress,
     this.scaleFactor = 0.93,
     this.enableHaptic = true,
   }) : super(key: key);
@@ -240,6 +242,7 @@ class _BounceTapState extends State<BounceTap>
         widget.onTap?.call();
       },
       onTapCancel: () => _ctrl.reverse(),
+      onLongPress: widget.onLongPress,
       child: ScaleTransition(scale: _scale, child: widget.child),
     );
   }

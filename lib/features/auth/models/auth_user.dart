@@ -23,6 +23,7 @@ class AuthUser {
   });
 
   bool get isVerified => role == StudentRole.institucional;
+  bool get isGuest => role == StudentRole.invitado;
 
   String get roleLabel {
     switch (role) {

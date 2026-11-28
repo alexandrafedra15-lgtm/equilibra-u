@@ -33,6 +33,14 @@ class AppState extends ChangeNotifier {
     try {
       currentUser = await storage.loadAuthUser();
       await storage.loadUserStats(userStats);
+      if (currentUser != null && currentUser!.studentName.isNotEmpty) {
+        userStats.studentName = currentUser!.studentName;
+      }
+      if (canvasService.isConnected) {
+        try {
+          userStats.achievements.firstWhere((a) => a.id == 'canvas_sync').isUnlocked = true;
+        } catch (_) {}
+      }
       await storage.loadHealthMetrics(healthMetrics);
       final savedTasks = await storage.loadTasks();
       if (savedTasks != null && savedTasks.isNotEmpty) {
@@ -59,7 +67,9 @@ class AppState extends ChangeNotifier {
 
     final displayName = name?.trim().isNotEmpty == true
         ? name!.trim()
-        : trimmedEmail.split('@').first.replaceAll('.', ' ');
+        : (userStats.studentName.isNotEmpty
+            ? userStats.studentName
+            : trimmedEmail.split('@').first.replaceAll('.', ' '));
     final uniName = university?.trim().isNotEmpty == true
         ? university!.trim()
         : userStats.university;
@@ -86,7 +96,9 @@ class AppState extends ChangeNotifier {
 
   Future<void> loginAsGuest() async {
     currentUser = AuthUser.guest();
+    userStats.studentName = currentUser!.studentName;
     await storage.saveAuthUser(currentUser!);
+    await storage.saveUserStats(userStats);
     notifyListeners();
   }
 
@@ -184,6 +196,14 @@ class AppState extends ChangeNotifier {
 
     // Award bonus XP for syncing Canvas!
     awardXp(150, reason: 'Conexión exitosa con Canvas');
+
+    // Unlock Canvas achievement
+    try {
+      final canvasAch = userStats.achievements.firstWhere((a) => a.id == 'canvas_sync');
+      if (!canvasAch.isUnlocked) {
+        canvasAch.isUnlocked = true;
+      }
+    } catch (_) {}
 
     isSyncingCanvas = false;
     notifyListeners();

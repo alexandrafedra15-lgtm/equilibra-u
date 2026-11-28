@@ -49,9 +49,9 @@ class UserStats {
     UserAchievement(
       id: 'canvas_sync',
       title: 'Poder Canvas',
-      description: 'Conectaste tu cuenta universitaria con U-Pad.',
+      description: 'Conectaste tu cuenta universitaria con Equilibra-U.',
       icon: '🔗',
-      isUnlocked: true,
+      isUnlocked: false,
     ),
     UserAchievement(
       id: 'streak_7',

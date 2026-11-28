@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_logo.dart';
 import '../../home/presentation/main_scaffold.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 
@@ -81,50 +82,13 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // Logo & Brand Header
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 0),
+                  const FadeSlideIn(
+                    delay: Duration(milliseconds: 0),
                     child: Center(
-                      child: Container(
-                        width: 64,
-                        height: 64,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary,
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppTheme.primary.withOpacity(0.25),
-                              blurRadius: 16,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
-                        ),
-                        child: const Icon(Icons.spa_outlined, color: Colors.white, size: 32),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 60),
-                    child: const Text(
-                      'Equilibra-U',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                        color: AppTheme.primary,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 100),
-                    child: const Text(
-                      'Tu espacio de estudio y balance universitario',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.textSub,
+                      child: AppLogo(
+                        size: 72,
+                        showWordmark: true,
+                        showTagline: true,
                       ),
                     ),
                   ),

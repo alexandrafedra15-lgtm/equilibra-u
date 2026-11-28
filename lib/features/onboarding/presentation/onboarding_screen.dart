@@ -4,6 +4,7 @@ import '../../../core/state/app_state.dart';
 import '../../home/presentation/main_scaffold.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_logo.dart';
 
 class OnboardingScreen extends StatefulWidget {
   final AppState appState;
@@ -90,14 +91,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Equilibra-U',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.primary,
-                        letterSpacing: -0.5,
-                      ),
+                    const AppLogo(
+                      size: 26,
+                      showWordmark: true,
+                      showTagline: false,
                     ),
                     TextButton(
                       onPressed: _onFinish,
@@ -132,21 +129,27 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         // Icon box
                         FadeSlideIn(
                           delay: const Duration(milliseconds: 0),
-                          child: Container(
-                            width: 64,
-                            height: 64,
-                            decoration: BoxDecoration(
-                              color: AppTheme.surfaceCard,
-                              borderRadius: BorderRadius.circular(16),
-                              border:
-                                  Border.all(color: AppTheme.borderSubtle),
-                            ),
-                            child: Icon(
-                              item['icon'] as IconData,
-                              size: 30,
-                              color: AppTheme.primary,
-                            ),
-                          ),
+                          child: index == 0
+                              ? const AppLogo(
+                                  size: 72,
+                                  showWordmark: false,
+                                  showTagline: false,
+                                )
+                              : Container(
+                                  width: 64,
+                                  height: 64,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.surfaceCard,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(
+                                        color: AppTheme.borderSubtle),
+                                  ),
+                                  child: Icon(
+                                    item['icon'] as IconData,
+                                    size: 30,
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
                         ),
                         const SizedBox(height: 28),
 

@@ -98,8 +98,7 @@ class ProfileScreen extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                           ),
                         ),
-                        final isCanvasReal = appState.canvasService.isConnected && !appState.canvasService.isDemoMode;
-                        if (isCanvasReal)
+                        if (appState.canvasService.isConnected && !appState.canvasService.isDemoMode)
                           Text(
                             'Conectado a Canvas',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(

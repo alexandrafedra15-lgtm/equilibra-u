@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/shine.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../tasks/models/task_model.dart';
@@ -16,20 +17,33 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
   final List<_XpToastEntry> _xpToasts = [];
   int _prevXp = 0;
   int _toastId = 0;
+
+  late AnimationController _logoCtrl;
+  late Animation<double> _logoScale;
 
   @override
   void initState() {
     super.initState();
     _prevXp = widget.appState.userStats.currentXp;
     widget.appState.addListener(_onStateChanged);
+
+    _logoCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+    _logoScale = TweenSequence<double>([
+      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.12), weight: 50),
+      TweenSequenceItem(tween: Tween(begin: 1.12, end: 1.0), weight: 50),
+    ]).animate(CurvedAnimation(parent: _logoCtrl, curve: Curves.easeInOut));
   }
 
   @override
   void dispose() {
+    _logoCtrl.dispose();
     widget.appState.removeListener(_onStateChanged);
     super.dispose();
   }
@@ -78,6 +92,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 backgroundColor: AppTheme.bgSand,
                 elevation: 0,
                 scrolledUnderElevation: 0,
+                automaticallyImplyLeading: false,
+                leading: GestureDetector(
+                  onTap: () => _logoCtrl.forward(from: 0),
+                  child: AnimatedBuilder(
+                    animation: _logoScale,
+                    builder: (_, child) => Transform.scale(
+                      scale: _logoScale.value,
+                      child: child,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: AppLogo(size: 36, showWordmark: false, showTagline: false),
+                    ),
+                  ),
+                ),
                 actions: [
                   BounceTap(
                     onTap: () => Navigator.of(context).push(
@@ -170,10 +199,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(
-                                'EQUILIBRA-U',
-                                style: AppTheme.sectionTitleStyle,
-                              ),
+                              AppLogo(size: 36, showWordmark: false, showTagline: false),
                               const SizedBox(height: 4),
                               Text(
                                 '${_getGreeting()}, $firstName',

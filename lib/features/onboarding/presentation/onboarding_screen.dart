@@ -3,6 +3,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_logo.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -95,16 +96,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       showWordmark: true,
                       showTagline: false,
                     ),
-                    TextButton(
-                      onPressed: _onFinish,
-                      child: const Text(
-                        'Omitir',
-                        style: TextStyle(
-                          color: AppTheme.textSub,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
+                    AppButton.text(
+                      text: 'Omitir',
+                      height: 36,
+                      onTap: _onFinish,
                     ),
                   ],
                 ),

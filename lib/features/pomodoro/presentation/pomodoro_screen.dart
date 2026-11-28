@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/services/notification_service.dart';
 
 enum PomodoroMode { focus, shortBreak, longBreak }
@@ -145,15 +146,11 @@ class _PomodoroScreenState extends State<PomodoroScreen>
             Text(message),
             if (nextMode == PomodoroMode.shortBreak) ...[
               const SizedBox(height: 16),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.waterGreen,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size.fromHeight(40),
-                ),
-                icon: const Icon(Icons.water_drop, size: 18),
-                label: const Text('Tomar un vaso de agua (+15 XP)'),
-                onPressed: () {
+              AppButton(
+                text: 'Tomar un vaso de agua (+15 XP)',
+                height: 48,
+                icon: const Icon(Icons.water_drop, size: 18, color: Colors.white),
+                onTap: () {
                   widget.appState.addWaterGlass();
                   Navigator.of(context).pop();
                   _switchMode(nextMode);
@@ -163,12 +160,13 @@ class _PomodoroScreenState extends State<PomodoroScreen>
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () {
+          AppButton.text(
+            text: 'Continuar',
+            height: 44,
+            onTap: () {
               Navigator.of(context).pop();
               _switchMode(nextMode);
             },
-            child: const Text('Continuar'),
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/widgets/app_button.dart';
 
 class EditProfileScreen extends StatefulWidget {
   final AppState appState;
@@ -203,18 +204,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             const SizedBox(height: 32),
 
             // Save Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(50),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-              onPressed: _save,
-              child: const Text(
-                'Guardar Cambios (+30 XP)',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-              ),
+            AppButton(
+              text: 'Guardar Cambios (+30 XP)',
+              width: double.infinity,
+              onTap: _save,
             ),
             const SizedBox(height: 16),
           ],

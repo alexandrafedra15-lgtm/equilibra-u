@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_logo.dart';
 import '../../home/presentation/main_scaffold.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
@@ -234,42 +235,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           const SizedBox(height: 18),
 
                           // Submit Button
-                          BounceTap(
-                            onTap: _isLoading ? null : _handleLogin,
-                            child: Container(
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: AppTheme.primary,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppTheme.primary.withOpacity(0.3),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4),
-                                  ),
-                                ],
-                              ),
-                              alignment: Alignment.center,
-                              child: _isLoading
-                                  ? const SizedBox(
-                                      width: 20,
-                                      height: 20,
-                                      child: CircularProgressIndicator(
-                                        color: Colors.white,
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                  : Text(
-                                      _isSignUp
-                                          ? 'Registrarme (+100 XP)'
-                                          : 'Entrar como Estudiante Institucional',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                            ),
+                          AppButton(
+                            text: _isSignUp
+                                ? 'Registrarme (+100 XP)'
+                                : 'Entrar como Estudiante Institucional',
+                            isLoading: _isLoading,
+                            width: double.infinity,
+                            onTap: _handleLogin,
                           ),
                         ],
                       ),
@@ -279,18 +251,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Toggle Sign In / Sign Up
                   Center(
-                    child: TextButton(
-                      onPressed: () => setState(() => _isSignUp = !_isSignUp),
-                      child: Text(
-                        _isSignUp
-                            ? '¿Ya tienes cuenta? Inicia Sesión'
-                            : '¿Nuevo estudiante? Regístrate aquí',
-                        style: const TextStyle(
-                          color: AppTheme.primary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                        ),
-                      ),
+                    child: AppButton.text(
+                      text: _isSignUp
+                          ? '¿Ya tienes cuenta? Inicia Sesión'
+                          : '¿Nuevo estudiante? Regístrate aquí',
+                      height: 40,
+                      onTap: () => setState(() => _isSignUp = !_isSignUp),
                     ),
                   ),
                   const SizedBox(height: 8),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/widgets/app_button.dart';
 import '../models/user_stats.dart';
 import 'edit_profile_screen.dart';
 import '../../auth/presentation/login_screen.dart';
@@ -208,15 +209,10 @@ class ProfileScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('LOGROS', style: AppTheme.sectionTitleStyle),
-                TextButton(
-                  onPressed: () => _showAllAchievements(context),
-                  child: Text(
-                    'Ver todos',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: AppTheme.primary,
-                      fontSize: 12,
-                    ),
-                  ),
+                AppButton.text(
+                  text: 'Ver todos',
+                  height: 36,
+                  onTap: () => _showAllAchievements(context),
                 ),
               ],
             ),
@@ -614,18 +610,16 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cerrar'),
+          AppButton.text(
+            text: 'Cerrar',
+            height: 44,
+            onTap: () => Navigator.of(ctx).pop(),
           ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.primary,
-              foregroundColor: Colors.white,
-            ),
-            icon: const Icon(Icons.copy, size: 16),
-            label: const Text('Copiar Reporte'),
-            onPressed: () {
+          AppButton(
+            text: 'Copiar Reporte',
+            height: 44,
+            icon: const Icon(Icons.copy, size: 16, color: Colors.white),
+            onTap: () {
               Clipboard.setData(ClipboardData(text: exportText));
               Navigator.of(ctx).pop();
               ScaffoldMessenger.of(context).showSnackBar(

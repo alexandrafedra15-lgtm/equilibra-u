@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
+import '../../../core/widgets/app_button.dart';
 
 class CanvasConnectDialog extends StatefulWidget {
   final AppState appState;
@@ -131,29 +132,20 @@ class _CanvasConnectDialogState extends State<CanvasConnectDialog> {
             Row(
               children: [
                 Expanded(
-                  child: TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('Cancelar'),
+                  child: AppButton.text(
+                    text: 'Cancelar',
+                    height: 48,
+                    onTap: () => Navigator.of(context).pop(),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   flex: 2,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.canvasRose,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    onPressed: _isLoading ? null : _submit,
-                    child: _isLoading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                          )
-                        : const Text('Sincronizar Ahora', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: AppButton(
+                    text: 'Sincronizar Ahora',
+                    height: 48,
+                    isLoading: _isLoading,
+                    onTap: _isLoading ? null : _submit,
                   ),
                 ),
               ],

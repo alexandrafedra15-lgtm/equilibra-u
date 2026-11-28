@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
+import '../models/user_stats.dart';
 import 'edit_profile_screen.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
@@ -9,11 +10,12 @@ import '../../../core/widgets/animated_widgets.dart';
 class ProfileScreen extends StatelessWidget {
   final AppState appState;
 
-  const ProfileScreen({Key? key, required this.appState}) : super(key: key);
+  const ProfileScreen({super.key, required this.appState});
 
   @override
   Widget build(BuildContext context) {
     final stats = appState.userStats;
+    final isGuest = appState.currentUser?.isGuest ?? true;
 
     return Scaffold(
       backgroundColor: AppTheme.bgSand,
@@ -34,290 +36,513 @@ class ProfileScreen extends StatelessWidget {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.screenPaddingHorizontal,
+          vertical: 16,
+        ),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Avatar and University Info
+            // ── Header: avatar + nombre + carrera en fila ──────────────
             FadeSlideIn(
               delay: const Duration(milliseconds: 0),
-              child: Center(
-                child: Column(
-                  children: [
-                    Container(
-                      width: 84,
-                      height: 84,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [AppTheme.primary, AppTheme.leaf],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
+              child: Row(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppTheme.primary, AppTheme.leaf],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.primary.withOpacity(0.25),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
                         ),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppTheme.primary.withOpacity(0.25),
-                            blurRadius: 14,
-                            offset: const Offset(0, 4),
+                      ],
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      stats.studentName.trim().isNotEmpty
+                          ? stats.studentName.trim()[0].toUpperCase()
+                          : 'U',
+                      style: const TextStyle(
+                        fontFamily: AppTheme.fontSerif,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          stats.studentName,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          stats.career,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: AppTheme.primary,
+                            fontWeight: FontWeight.w600,
                           ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        stats.studentName.trim().isNotEmpty
-                            ? stats.studentName.trim()[0].toUpperCase()
-                            : 'U',
-                        style: const TextStyle(
-                          fontFamily: AppTheme.fontSerif,
-                          fontSize: 36,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      stats.studentName,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      stats.career,
-                      style: const TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.primary,
-                          fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      '${stats.university} • ${stats.currentSemester}',
-                      style: const TextStyle(
-                          fontSize: 12, color: AppTheme.textMuted),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.xpHoney.withOpacity(0.18),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        '${stats.levelTitle} · Nv. ${stats.currentLevel}',
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.primaryDark,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: (appState.currentUser?.isVerified ?? false)
-                            ? AppTheme.primary.withOpacity(0.1)
-                            : AppTheme.borderSubtle.withOpacity(0.5),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            (appState.currentUser?.isVerified ?? false)
-                                ? Icons.verified_user
-                                : Icons.person_outline,
-                            size: 13,
-                            color: (appState.currentUser?.isVerified ?? false)
-                                ? AppTheme.primary
-                                : AppTheme.textSub,
-                          ),
-                          const SizedBox(width: 4),
+                        if (isGuest)
                           Text(
-                            appState.currentUser?.roleLabel ??
-                                'Estudiante Institucional Verificado',
-                            style: TextStyle(
+                            'Invitado',
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: (appState.currentUser?.isVerified ?? false)
-                                  ? AppTheme.primary
-                                  : AppTheme.textSub,
+                              color: AppTheme.iconInactive,
                             ),
                           ),
-                        ],
-                      ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 20),
 
-            // XP Progress Card
+            const SizedBox(height: AppTheme.sectionSpacing),
+
+            // ── Nivel + XP ───────────────────────────────────────────
+            Text('PROGRESO', style: AppTheme.sectionTitleStyle),
+            const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 100),
+              delay: const Duration(milliseconds: 80),
               child: Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppTheme.surfaceCard,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderSubtle),
-                ),
+                padding: const EdgeInsets.all(20),
+                decoration: AppTheme.cardDecoration,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Nivel ${stats.currentLevel}',
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 14)),
                         Text(
-                          '${stats.xpInCurrentLevel} / ${stats.xpToNextLevel} XP',
+                          'Nivel ${stats.currentLevel}',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        AnimatedCounter(
+                          value: stats.currentXp,
                           style: const TextStyle(
-                              color: AppTheme.xpHoney,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13),
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.accentSand,
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 10),
                     AnimatedProgressBar(
                       value: stats.levelProgress,
-                      color: AppTheme.xpHoney,
-                      height: 10,
+                      color: AppTheme.accentSand,
+                      height: 8,
                       duration: const Duration(milliseconds: 1200),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Faltan ${stats.xpToNextLevel - stats.xpInCurrentLevel} XP para Nivel ${stats.currentLevel + 1}',
-                      style: const TextStyle(
-                          fontSize: 12, color: AppTheme.textMuted),
+                      '${stats.xpToNextLevel - stats.xpInCurrentLevel} XP para el siguiente nivel',
+                      style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 16),
 
-            // Streaks Row
+            const SizedBox(height: AppTheme.sectionSpacing),
+
+            // ── Rachas en una sola tarjeta ───────────────────────────
+            Text('RACHAS', style: AppTheme.sectionTitleStyle),
+            const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 180),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildStreakTile(
-                      'Racha de Estudio',
-                      '${stats.studyStreakDays}',
-                      'días',
-                      'Tareas completadas a tiempo',
-                      AppTheme.accentRose,
-                    ),
+              delay: const Duration(milliseconds: 160),
+              child: Container(
+                padding: const EdgeInsets.all(20),
+                decoration: AppTheme.cardDecoration,
+                child: IntrinsicHeight(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _buildStreakColumn(
+                          context,
+                          'Estudio',
+                          stats.studyStreakDays,
+                          'Tareas completadas',
+                          AppTheme.accentRose,
+                        ),
+                      ),
+                      VerticalDivider(
+                        color: AppTheme.borderSubtle,
+                        width: 32,
+                        thickness: 1,
+                      ),
+                      Expanded(
+                        child: _buildStreakColumn(
+                          context,
+                          'Salud',
+                          appState.healthMetrics.healthStreakDays,
+                          'Agua, sueño y ejercicio',
+                          AppTheme.leaf,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildStreakTile(
-                      'Racha de Salud',
-                      '${appState.healthMetrics.healthStreakDays}',
-                      'días',
-                      'Agua, sueño y ejercicio',
-                      AppTheme.healthGreen,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-            const SizedBox(height: 24),
 
-            // Achievements Header
+            const SizedBox(height: AppTheme.sectionSpacing),
+
+            // ── Logros compactos ─────────────────────────────────────
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('LOGROS', style: AppTheme.sectionTitleStyle),
+                TextButton(
+                  onPressed: () => _showAllAchievements(context),
+                  child: Text(
+                    'Ver todos',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppTheme.primary,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             FadeSlideIn(
               delay: const Duration(milliseconds: 240),
-              child: const Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Medallas & Logros',
-                    style: TextStyle(
-                        fontSize: 17, fontWeight: FontWeight.bold)),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: AppTheme.cardDecoration,
+                child: Column(
+                  children: stats.achievements
+                      .take(3)
+                      .map((ach) => _buildCompactAchievement(context, ach))
+                      .toList(),
+                ),
               ),
             ),
-            const SizedBox(height: 12),
 
-            // Achievement Cards
-            ...stats.achievements.asMap().entries.map((entry) {
-              final i = entry.key;
-              final ach = entry.value;
-              return FadeSlideIn(
-                delay: Duration(milliseconds: 280 + i * 60),
-                child: _AchievementCard(ach: ach),
-              );
-            }).toList(),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppTheme.sectionSpacing),
 
-            // Export Data Button (Rúbrica Opcional)
-            BounceTap(
-              onTap: () => _showExportDialog(context),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppTheme.primary.withOpacity(0.08),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.primary.withOpacity(0.2)),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.file_download_outlined, size: 18, color: AppTheme.primary),
-                    SizedBox(width: 8),
-                    Text(
-                      'Exportar Ficha de Balance y Entregas',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.primary,
+            // ── Exportar ficha ────────────────────────────────────────
+            FadeSlideIn(
+              delay: const Duration(milliseconds: 300),
+              child: BounceTap(
+                onTap: () => _showExportDialog(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.tint(AppTheme.primary),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.file_download_outlined,
+                          size: 18, color: AppTheme.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Exportar Ficha de Balance',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: AppTheme.primary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 12),
 
-            // Session & Account Button
-            BounceTap(
-              onTap: () async {
-                await appState.logout();
-                if (context.mounted) {
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(
-                      builder: (_) => LoginScreen(appState: appState),
-                    ),
-                    (route) => false,
-                  );
-                }
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.borderSubtle),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
-                    Icon(Icons.logout, size: 16, color: AppTheme.textSub),
-                    SizedBox(width: 8),
-                    Text(
-                      'Cambiar Cuenta / Cerrar Sesión',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textSub,
+            // ── Cerrar sesión ─────────────────────────────────────────
+            FadeSlideIn(
+              delay: const Duration(milliseconds: 340),
+              child: BounceTap(
+                onTap: () async {
+                  await appState.logout();
+                  if (context.mounted) {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(
+                        builder: (_) => LoginScreen(appState: appState),
                       ),
-                    ),
-                  ],
+                      (route) => false,
+                    );
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.borderSubtle),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.logout_rounded,
+                          size: 16, color: AppTheme.textSecondary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Cambiar Cuenta / Cerrar Sesión',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: AppTheme.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
             const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStreakColumn(
+    BuildContext context,
+    String title,
+    int days,
+    String desc,
+    Color color,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: color,
+            fontSize: 11,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            AnimatedCounter(
+              value: days,
+              style: AppTheme.metricNumberColored(color).copyWith(fontSize: 28),
+            ),
+            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(
+                'días',
+                style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: color.withOpacity(0.7),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          desc,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontSize: 10),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCompactAchievement(BuildContext context, UserAchievement ach) {
+    final isUnlocked = ach.isUnlocked;
+    final achColor = _achColor(ach.id, ach.title);
+    final achIcon = _achIcon(ach.id, ach.title);
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: isUnlocked ? AppTheme.tint(achColor) : AppTheme.surfaceSubtle,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isUnlocked ? achIcon : Icons.lock_outline_rounded,
+              color: isUnlocked ? achColor : AppTheme.iconInactive,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              ach.title,
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: isUnlocked ? AppTheme.textPrimary : AppTheme.textSecondary,
+                fontSize: 13,
+              ),
+            ),
+          ),
+          if (isUnlocked)
+            Icon(Icons.check_circle_rounded,
+                size: 16, color: achColor),
+        ],
+      ),
+    );
+  }
+
+  IconData _achIcon(String id, String title) {
+    final lower = '$id $title'.toLowerCase();
+    if (lower.contains('racha') || lower.contains('fuego') || lower.contains('streak')) {
+      return Icons.local_fire_department_rounded;
+    }
+    if (lower.contains('agua') || lower.contains('hydrat')) {
+      return Icons.water_drop_rounded;
+    }
+    if (lower.contains('sueño') || lower.contains('sleep')) {
+      return Icons.nights_stay_rounded;
+    }
+    if (lower.contains('canvas') || lower.contains('sync')) {
+      return Icons.school_rounded;
+    }
+    return Icons.star_rounded;
+  }
+
+  Color _achColor(String id, String title) {
+    final lower = '$id $title'.toLowerCase();
+    if (lower.contains('racha') || lower.contains('fuego') || lower.contains('streak')) {
+      return AppTheme.accentRose;
+    }
+    if (lower.contains('agua') || lower.contains('hydrat')) {
+      return AppTheme.water;
+    }
+    if (lower.contains('sueño') || lower.contains('sleep')) {
+      return AppTheme.sleep;
+    }
+    return AppTheme.accentSand;
+  }
+
+  void _showAllAchievements(BuildContext context) {
+    final stats = appState.userStats;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppTheme.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.7,
+        minChildSize: 0.4,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (_, scrollCtrl) => Column(
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppTheme.borderSubtle,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                'Todos los Logros',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: ListView.builder(
+                controller: scrollCtrl,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                itemCount: stats.achievements.length,
+                itemBuilder: (_, i) {
+                  final ach = stats.achievements[i];
+                  final isUnlocked = ach.isUnlocked;
+                  final achColor = _achColor(ach.id, ach.title);
+                  final achIcon = _achIcon(ach.id, ach.title);
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: isUnlocked
+                          ? AppTheme.tint(achColor)
+                          : AppTheme.surfaceCard,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: isUnlocked
+                            ? achColor.withOpacity(0.3)
+                            : AppTheme.borderSubtle,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: isUnlocked
+                                ? AppTheme.tint(achColor)
+                                : AppTheme.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            isUnlocked ? achIcon : Icons.lock_outline_rounded,
+                            color: isUnlocked ? achColor : AppTheme.iconInactive,
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                ach.title,
+                                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                                  color: isUnlocked
+                                      ? AppTheme.textPrimary
+                                      : AppTheme.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                ach.description,
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          isUnlocked
+                              ? Icons.verified_rounded
+                              : Icons.lock_rounded,
+                          color: isUnlocked ? achColor : AppTheme.iconInactive,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
           ],
         ),
       ),
@@ -359,12 +584,13 @@ class ProfileScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppTheme.surfaceCard,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
-          children: const [
-            Icon(Icons.description_outlined, color: AppTheme.primary),
-            SizedBox(width: 8),
-            Text('Ficha de Rendimiento', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          children: [
+            const Icon(Icons.description_outlined, color: AppTheme.primary),
+            const SizedBox(width: 8),
+            Text('Ficha de Rendimiento',
+                style: Theme.of(context).textTheme.titleMedium),
           ],
         ),
         content: SizedBox(
@@ -379,7 +605,10 @@ class ProfileScreen extends StatelessWidget {
               ),
               child: Text(
                 exportText,
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: AppTheme.textMain),
+                style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 11,
+                    color: AppTheme.textPrimary),
               ),
             ),
           ),
@@ -408,207 +637,6 @@ class ProfileScreen extends StatelessWidget {
             },
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildStreakTile(
-      String title, String value, String unit, String desc, Color color) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.07),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title,
-              style: TextStyle(
-                  fontSize: 11, fontWeight: FontWeight.bold, color: color)),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              AnimatedCounter(
-                value: int.tryParse(value) ?? 0,
-                style: AppTheme.metricNumberColored(color).copyWith(fontSize: 28),
-              ),
-              const SizedBox(width: 4),
-              Padding(
-                padding: const EdgeInsets.only(bottom: 4),
-                child: Text(unit,
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: color.withOpacity(0.7))),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(desc,
-              style:
-                  const TextStyle(fontSize: 10, color: AppTheme.textMuted)),
-        ],
-      ),
-    );
-  }
-}
-
-class _AchievementCard extends StatefulWidget {
-  final dynamic ach;
-  const _AchievementCard({required this.ach});
-
-  @override
-  State<_AchievementCard> createState() => _AchievementCardState();
-}
-
-class _AchievementCardState extends State<_AchievementCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late Animation<double> _scale;
-  bool _prevUnlocked = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _prevUnlocked = widget.ach.isUnlocked;
-    _ctrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 600));
-    _scale = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.18), weight: 40),
-      TweenSequenceItem(tween: Tween(begin: 1.18, end: 0.96), weight: 30),
-      TweenSequenceItem(tween: Tween(begin: 0.96, end: 1.0), weight: 30),
-    ]).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
-  }
-
-  @override
-  void didUpdateWidget(_AchievementCard old) {
-    super.didUpdateWidget(old);
-    if (!_prevUnlocked && widget.ach.isUnlocked) {
-      _ctrl.forward(from: 0);
-      _prevUnlocked = true;
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  (IconData, Color) _getAchievementVisual(String id, String title) {
-    final lower = '$id $title'.toLowerCase();
-    if (lower.contains('streak') || lower.contains('racha') || lower.contains('fuego')) {
-      return (Icons.local_fire_department_rounded, AppTheme.accentRose);
-    }
-    if (lower.contains('hydrat') || lower.contains('agua') || lower.contains('cerebro')) {
-      return (Icons.water_drop_rounded, AppTheme.water);
-    }
-    if (lower.contains('sleep') || lower.contains('sueño') || lower.contains('descanso')) {
-      return (Icons.nights_stay_rounded, AppTheme.sleep);
-    }
-    if (lower.contains('profile') || lower.contains('identidad') || lower.contains('estudio') || lower.contains('carrera')) {
-      return (Icons.school_rounded, AppTheme.primary);
-    }
-    return (Icons.star_rounded, AppTheme.accentSand);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ach = widget.ach;
-    final isUnlocked = ach.isUnlocked;
-    final (iconData, achColor) = _getAchievementVisual(ach.id, ach.title);
-
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, child) => Transform.scale(
-        scale: _ctrl.isAnimating ? _scale.value : 1.0,
-        child: child,
-      ),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 400),
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: isUnlocked
-              ? AppTheme.tint(achColor)
-              : AppTheme.surfaceCard,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isUnlocked
-                ? achColor.withOpacity(0.35)
-                : AppTheme.borderSubtle,
-          ),
-        ),
-        child: Row(
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 400),
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: isUnlocked
-                    ? AppTheme.tint(achColor)
-                    : AppTheme.surfaceSubtle,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Center(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: Icon(
-                    isUnlocked ? iconData : Icons.lock_outline_rounded,
-                    key: ValueKey('${ach.id}_$isUnlocked'),
-                    color: isUnlocked
-                        ? achColor
-                        : AppTheme.iconInactive,
-                    size: 22,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ach.title,
-                    style: TextStyle(
-                      fontFamily: AppTheme.fontSans,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: isUnlocked ? AppTheme.textPrimary : AppTheme.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    ach.description,
-                    style: TextStyle(
-                      fontFamily: AppTheme.fontSans,
-                      fontSize: 12,
-                      color: isUnlocked
-                          ? AppTheme.textSecondary
-                          : AppTheme.iconInactive,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: Icon(
-                isUnlocked ? Icons.verified_rounded : Icons.lock_rounded,
-                key: ValueKey(isUnlocked),
-                color: isUnlocked
-                    ? achColor
-                    : AppTheme.iconInactive,
-                size: 20,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

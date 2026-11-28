@@ -41,10 +41,8 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _symbolScale;
   late final Animation<double> _symbolFade;
-  late final Animation<double> _equilibraFade;
-  late final Animation<double> _equilibraSlide;
-  late final Animation<double> _uFade;
-  late final Animation<double> _uSlide;
+  late final Animation<double> _wordmarkFade;
+  late final Animation<double> _wordmarkSlide;
   late final Animation<double> _taglineFade;
 
   bool _initialized = false;
@@ -60,11 +58,11 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
       duration: const Duration(milliseconds: 2000),
     );
 
-    // Símbolo: escala 0.6 -> 1.0 (Curves.easeOutBack) y fade (0.00 - 0.45)
+    // Símbolo: escala 0.6 -> 1.0 (máx 1.0) y fade (0.00 - 0.45)
     _symbolScale = Tween<double>(begin: 0.6, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.00, 0.45, curve: Curves.easeOutBack),
+        curve: const Interval(0.00, 0.45, curve: Curves.easeOutCubic),
       ),
     );
     _symbolFade = Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -74,31 +72,17 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
       ),
     );
 
-    // Wordmark "Equilibra": fade + subida de 12 px (0.40 - 0.70)
-    _equilibraFade = Tween<double>(begin: 0.0, end: 1.0).animate(
+    // Wordmark: fade + leve subida (0.40 - 0.80)
+    _wordmarkFade = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.40, 0.70, curve: Curves.easeOut),
+        curve: const Interval(0.40, 0.80, curve: Curves.easeOutCubic),
       ),
     );
-    _equilibraSlide = Tween<double>(begin: 12.0, end: 0.0).animate(
+    _wordmarkSlide = Tween<double>(begin: 12.0, end: 0.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.40, 0.70, curve: Curves.easeOut),
-      ),
-    );
-
-    // "U": 150 ms después (0.475 - 0.80) con fade + subida de 12 px
-    _uFade = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.475, 0.80, curve: Curves.easeOut),
-      ),
-    );
-    _uSlide = Tween<double>(begin: 12.0, end: 0.0).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: const Interval(0.475, 0.80, curve: Curves.easeOut),
+        curve: const Interval(0.40, 0.80, curve: Curves.easeOutCubic),
       ),
     );
 
@@ -172,8 +156,11 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final symbolSize = screenWidth * 0.45;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF4E8),
+      backgroundColor: AppTheme.bgSand,
       body: Center(
         child: AnimatedBuilder(
           animation: _controller,
@@ -182,64 +169,54 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Símbolo
+                // Símbolo (~45% del ancho de pantalla, centrado, contain en SizedBox fijo)
                 FadeTransition(
                   opacity: _symbolFade,
                   child: ScaleTransition(
                     scale: _symbolScale,
-                    child: Image.asset(
-                      'assets/images/logo_symbol_colored.png',
-                      width: 96,
-                      height: 96,
-                      fit: BoxFit.contain,
+                    child: SizedBox(
+                      width: symbolSize,
+                      height: symbolSize,
+                      child: Image.asset(
+                        'assets/images/logo_symbol_colored.png',
+                        fit: BoxFit.contain,
+                      ),
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
 
-                // Wordmark con staggered fade & slide
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Transform.translate(
-                      offset: Offset(0, _equilibraSlide.value),
-                      child: Opacity(
-                        opacity: _equilibraFade.value,
-                        child: const Text(
-                          'Equilibra-',
-                          style: TextStyle(
-                            fontFamily: AppTheme.fontSerif,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.primary,
-                            letterSpacing: -0.5,
-                          ),
+                // Wordmark con "U" en accentRose (Intervalo 0.40 - 0.80)
+                Transform.translate(
+                  offset: Offset(0, _wordmarkSlide.value),
+                  child: Opacity(
+                    opacity: _wordmarkFade.value,
+                    child: RichText(
+                      textAlign: TextAlign.center,
+                      text: const TextSpan(
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontSerif,
+                          fontSize: 32,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: -0.5,
                         ),
+                        children: [
+                          TextSpan(
+                            text: 'Equilibra-',
+                            style: TextStyle(color: AppTheme.primary),
+                          ),
+                          TextSpan(
+                            text: 'U',
+                            style: TextStyle(color: AppTheme.accentRose),
+                          ),
+                        ],
                       ),
                     ),
-                    Transform.translate(
-                      offset: Offset(0, _uSlide.value),
-                      child: Opacity(
-                        opacity: _uFade.value,
-                        child: const Text(
-                          'U',
-                          style: TextStyle(
-                            fontFamily: AppTheme.fontSerif,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.accentRose,
-                            letterSpacing: -0.5,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
                 const SizedBox(height: 8),
 
-                // Eslogan con fade final
+                // Eslogan debajo del símbolo (Intervalo 0.75 - 1.00)
                 Opacity(
                   opacity: _taglineFade.value,
                   child: const Text(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../../core/services/notification_service.dart';
 
 class HealthScreen extends StatefulWidget {
@@ -86,15 +87,9 @@ class _HealthScreenState extends State<HealthScreen>
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppTheme.primary.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(Icons.spa_outlined,
-                          color: AppTheme.primary, size: 22),
+                    const IconBadge(
+                      icon: Icons.spa_rounded,
+                      color: AppTheme.primary,
                     ),
                     const SizedBox(width: 14),
                     Expanded(

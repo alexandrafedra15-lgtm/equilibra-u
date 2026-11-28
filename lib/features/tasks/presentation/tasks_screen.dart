@@ -4,6 +4,7 @@ import '../../../core/state/app_state.dart';
 import '../models/task_model.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/icon_badge.dart';
 
 class TasksScreen extends StatefulWidget {
   final AppState appState;
@@ -86,10 +87,22 @@ class _TasksScreenState extends State<TasksScreen> {
           const Divider(height: 1, color: AppTheme.borderSubtle),
           Expanded(
             child: filteredTasks.isEmpty
-                ? const Center(
-                    child: Text(
-                      'No hay tareas en esta vista.',
-                      style: TextStyle(color: AppTheme.textSub, fontSize: 14),
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const IconBadge(
+                          icon: Icons.check_box_rounded,
+                          color: AppTheme.primary,
+                          size: 56,
+                          iconSize: 28,
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'No hay tareas en esta vista.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ],
                     ),
                   )
                 : ListView.builder(

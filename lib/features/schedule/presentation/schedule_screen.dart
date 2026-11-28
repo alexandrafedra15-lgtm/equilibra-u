@@ -3,6 +3,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../models/schedule_block.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/icon_badge.dart';
 
 class ScheduleScreen extends StatefulWidget {
   final AppState appState;
@@ -188,9 +189,13 @@ class _ScheduleScreenState extends State<ScheduleScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.event_available_outlined,
-              size: 64, color: AppTheme.healthGreen.withOpacity(0.35)),
-          const SizedBox(height: 12),
+          const IconBadge(
+            icon: Icons.calendar_today_rounded,
+            color: AppTheme.leaf,
+            size: 64,
+            iconSize: 32,
+          ),
+          const SizedBox(height: 14),
           const Text(
             'Sin clases programadas este día',
             style: TextStyle(

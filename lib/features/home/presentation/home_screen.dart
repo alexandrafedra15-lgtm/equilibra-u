@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/icon_badge.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../tasks/models/task_model.dart';
 import '../../pomodoro/presentation/pomodoro_screen.dart';
@@ -169,28 +170,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         child: Row(
                           children: [
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 400),
-                              width: 42,
-                              height: 42,
-                              decoration: BoxDecoration(
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              child: IconBadge(
+                                key: ValueKey(appState.canvasService.isConnected),
+                                icon: appState.canvasService.isConnected
+                                    ? Icons.check_circle_rounded
+                                    : Icons.school_rounded,
                                 color: appState.canvasService.isConnected
-                                    ? AppTheme.primary.withOpacity(0.1)
-                                    : AppTheme.canvasBrand.withOpacity(0.08),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                child: Icon(
-                                  appState.canvasService.isConnected
-                                      ? Icons.check_circle_outline
-                                      : Icons.school_outlined,
-                                  key: ValueKey(appState.canvasService.isConnected),
-                                  color: appState.canvasService.isConnected
-                                      ? AppTheme.primary
-                                      : AppTheme.canvasBrand,
-                                  size: 22,
-                                ),
+                                    ? AppTheme.primary
+                                    : AppTheme.canvasBrand,
                               ),
                             ),
                             const SizedBox(width: 14),
@@ -267,7 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Expanded(
                           child: _AnimatedKpiCard(
-                            icon: Icons.water_drop_outlined,
+                            icon: Icons.water_drop_rounded,
                             label: 'Agua',
                             value:
                                 '${appState.healthMetrics.waterGlassesCurrent}',
@@ -281,7 +270,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _AnimatedKpiCard(
-                            icon: Icons.nights_stay_outlined,
+                            icon: Icons.nights_stay_rounded,
                             label: 'Sueño',
                             value:
                                 '${appState.healthMetrics.sleepHoursLastNight}',
@@ -293,7 +282,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _AnimatedKpiCard(
-                            icon: Icons.directions_run_outlined,
+                            icon: Icons.directions_run_rounded,
                             label: 'Cuerpo',
                             value:
                                 '${appState.healthMetrics.exerciseMinutesCurrent}m',
@@ -408,7 +397,7 @@ class _XpToastEntry {
 
 // ─── Tarjeta KPI animada ─────────────────────────────────────────────────────
 class _AnimatedKpiCard extends StatefulWidget {
-  final IconData icon;
+  final dynamic icon;
   final String label;
   final String value;
   final String unit;
@@ -480,7 +469,12 @@ class _AnimatedKpiCardState extends State<_AnimatedKpiCard>
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(widget.icon, size: 18, color: widget.accentColor),
+                  IconBadge(
+                    icon: widget.icon,
+                    color: widget.accentColor,
+                    size: 38,
+                    iconSize: 20,
+                  ),
                   if (widget.actionLabel != null)
                     Container(
                       padding: const EdgeInsets.symmetric(

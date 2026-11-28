@@ -468,7 +468,6 @@ class _AchievementCardState extends State<_AchievementCard>
     with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
   late Animation<double> _scale;
-  late Animation<double> _opacity;
   bool _prevUnlocked = false;
 
   @override
@@ -482,8 +481,6 @@ class _AchievementCardState extends State<_AchievementCard>
       TweenSequenceItem(tween: Tween(begin: 1.18, end: 0.96), weight: 30),
       TweenSequenceItem(tween: Tween(begin: 0.96, end: 1.0), weight: 30),
     ]).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
-    _opacity = Tween<double>(begin: 0.0, end: 1.0)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
   }
 
   @override

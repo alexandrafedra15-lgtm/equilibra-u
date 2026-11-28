@@ -10,7 +10,7 @@ import '../../gamification/presentation/profile_screen.dart';
 class MainScaffold extends StatefulWidget {
   final AppState appState;
 
-  const MainScaffold({Key? key, required this.appState}) : super(key: key);
+  const MainScaffold({super.key, required this.appState});
 
   @override
   State<MainScaffold> createState() => _MainScaffoldState();
@@ -19,8 +19,18 @@ class MainScaffold extends StatefulWidget {
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
 
+  static const List<Color> _moduleColors = [
+    AppTheme.primary,    // Inicio
+    AppTheme.primary,    // Tareas
+    AppTheme.leaf,       // Horario
+    AppTheme.water,      // Balance
+    AppTheme.accentSand, // Perfil
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final activeColor = _moduleColors[_currentIndex];
+
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, _) {
@@ -43,40 +53,61 @@ class _MainScaffoldState extends State<MainScaffold> {
               color: AppTheme.bgSand,
               border: Border(top: BorderSide(color: AppTheme.borderSubtle, width: 1)),
             ),
-            child: NavigationBar(
-              backgroundColor: AppTheme.bgSand,
-              selectedIndex: _currentIndex,
-              onDestinationSelected: (index) {
-                setState(() => _currentIndex = index);
-              },
-              indicatorColor: AppTheme.primary.withOpacity(0.1),
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home, color: AppTheme.primary),
-                  label: 'Inicio',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.check_circle_outline),
-                  selectedIcon: Icon(Icons.check_circle, color: AppTheme.primary),
-                  label: 'Tareas',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.calendar_today_outlined),
-                  selectedIcon: Icon(Icons.calendar_today, color: AppTheme.primary),
-                  label: 'Horario',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.spa_outlined),
-                  selectedIcon: Icon(Icons.spa, color: AppTheme.primary),
-                  label: 'Balance',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.person_outline),
-                  selectedIcon: Icon(Icons.person, color: AppTheme.primary),
-                  label: 'Perfil',
-                ),
-              ],
+            child: NavigationBarTheme(
+              data: NavigationBarThemeData(
+                indicatorColor: AppTheme.tint(activeColor),
+                labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                  if (states.contains(WidgetState.selected)) {
+                    return TextStyle(
+                      fontFamily: AppTheme.fontSans,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                      color: activeColor,
+                    );
+                  }
+                  return const TextStyle(
+                    fontFamily: AppTheme.fontSans,
+                    fontWeight: FontWeight.w500,
+                    fontSize: 11,
+                    color: AppTheme.iconInactive,
+                  );
+                }),
+              ),
+              child: NavigationBar(
+                backgroundColor: AppTheme.bgSand,
+                selectedIndex: _currentIndex,
+                onDestinationSelected: (index) {
+                  setState(() => _currentIndex = index);
+                },
+                indicatorColor: AppTheme.tint(activeColor),
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.home_outlined, color: AppTheme.iconInactive),
+                    selectedIcon: Icon(Icons.home_rounded, color: AppTheme.primary),
+                    label: 'Inicio',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.check_circle_outline_rounded, color: AppTheme.iconInactive),
+                    selectedIcon: Icon(Icons.check_circle_rounded, color: AppTheme.primary),
+                    label: 'Tareas',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.calendar_today_outlined, color: AppTheme.iconInactive),
+                    selectedIcon: Icon(Icons.calendar_today_rounded, color: AppTheme.leaf),
+                    label: 'Horario',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.spa_outlined, color: AppTheme.iconInactive),
+                    selectedIcon: Icon(Icons.spa_rounded, color: AppTheme.water),
+                    label: 'Balance',
+                  ),
+                  NavigationDestination(
+                    icon: Icon(Icons.person_outline_rounded, color: AppTheme.iconInactive),
+                    selectedIcon: Icon(Icons.person_rounded, color: AppTheme.accentSand),
+                    label: 'Perfil',
+                  ),
+                ],
+              ),
             ),
           ),
         );

@@ -4,12 +4,11 @@ import '../../../core/state/app_state.dart';
 import '../models/task_model.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../../core/widgets/animated_widgets.dart';
-import '../../../core/widgets/icon_badge.dart';
 
 class TasksScreen extends StatefulWidget {
   final AppState appState;
 
-  const TasksScreen({Key? key, required this.appState}) : super(key: key);
+  const TasksScreen({super.key, required this.appState});
 
   @override
   State<TasksScreen> createState() => _TasksScreenState();
@@ -39,7 +38,7 @@ class _TasksScreenState extends State<TasksScreen> {
         actions: [
           IconButton(
             tooltip: 'Sincronizar Canvas',
-            icon: const Icon(Icons.sync, color: AppTheme.primary, size: 22),
+            icon: const Icon(Icons.sync_rounded, color: AppTheme.primary, size: 22),
             onPressed: () {
               showDialog(
                 context: context,
@@ -71,10 +70,10 @@ class _TasksScreenState extends State<TasksScreen> {
       ),
       body: Column(
         children: [
-          // Filter chips
+          // Filter chips — filled when selected, no border
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
             child: Row(
               children: [
                 _buildFilterChip('Todas'),
@@ -84,29 +83,22 @@ class _TasksScreenState extends State<TasksScreen> {
               ],
             ),
           ),
-          const Divider(height: 1, color: AppTheme.borderSubtle),
           Expanded(
             child: filteredTasks.isEmpty
                 ? Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const IconBadge(
-                          icon: Icons.check_box_rounded,
-                          color: AppTheme.primary,
-                          size: 56,
-                          iconSize: 28,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No hay tareas en esta vista.',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ],
+                    child: Text(
+                      'No hay tareas por aquí.',
+                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                        color: AppTheme.textSecondary,
+                        fontStyle: FontStyle.italic,
+                      ),
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTheme.screenPaddingHorizontal,
+                      vertical: 8,
+                    ),
                     itemCount: filteredTasks.length,
                     itemBuilder: (context, index) {
                       return FadeSlideIn(
@@ -130,19 +122,18 @@ class _TasksScreenState extends State<TasksScreen> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppTheme.primary : Colors.transparent,
+            color: isSelected ? AppTheme.tint(AppTheme.primary) : Colors.transparent,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? AppTheme.primary : AppTheme.borderSubtle,
+              color: isSelected ? Colors.transparent : AppTheme.borderSubtle,
             ),
           ),
           child: Text(
             label,
-            style: TextStyle(
-              color: isSelected ? Colors.white : AppTheme.textSub,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: isSelected ? AppTheme.primary : AppTheme.textSecondary,
               fontSize: 12,
             ),
           ),
@@ -160,15 +151,7 @@ class _TasksScreenState extends State<TasksScreen> {
         curve: Curves.easeOut,
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: isDone
-              ? AppTheme.primary.withOpacity(0.04)
-              : AppTheme.surfaceCard,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isDone ? AppTheme.primary.withOpacity(0.2) : AppTheme.borderSubtle,
-          ),
-        ),
+        decoration: AppTheme.cardDecoration,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -180,7 +163,7 @@ class _TasksScreenState extends State<TasksScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppTheme.canvasBrand.withOpacity(0.08),
+                      color: AppTheme.tint(AppTheme.canvasBrand),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Text(
@@ -194,10 +177,10 @@ class _TasksScreenState extends State<TasksScreen> {
                   ),
                 Text(
                   task.courseName,
-                  style: const TextStyle(
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.textSub,
+                    color: AppTheme.textSecondary,
                   ),
                 ),
                 const Spacer(),
@@ -207,12 +190,12 @@ class _TasksScreenState extends State<TasksScreen> {
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
                     color: isDone
-                        ? AppTheme.primary.withOpacity(0.1)
-                        : AppTheme.accentRose.withOpacity(0.1),
+                        ? AppTheme.tint(AppTheme.primary)
+                        : AppTheme.tint(AppTheme.accentRose),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    isDone ? 'Listo' : '${task.daysRemaining}d restantes',
+                    isDone ? 'Listo' : '${task.daysRemaining}d',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -225,15 +208,14 @@ class _TasksScreenState extends State<TasksScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                // Animated checkmark
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 280),
                   transitionBuilder: (child, anim) => ScaleTransition(
                       scale: anim, child: FadeTransition(opacity: anim, child: child)),
                   child: Icon(
-                    isDone ? Icons.check_circle : Icons.radio_button_unchecked,
+                    isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
                     key: ValueKey(isDone),
-                    color: isDone ? AppTheme.primary : AppTheme.textSub,
+                    color: isDone ? AppTheme.primary : AppTheme.iconInactive,
                     size: 22,
                   ),
                 ),
@@ -242,11 +224,10 @@ class _TasksScreenState extends State<TasksScreen> {
                   child: AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 300),
                     style: TextStyle(
+                      fontFamily: AppTheme.fontSans,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
-                      color: isDone
-                          ? AppTheme.textSub
-                          : AppTheme.textMain,
+                      color: isDone ? AppTheme.textSecondary : AppTheme.textPrimary,
                       decoration: isDone ? TextDecoration.lineThrough : null,
                     ),
                     child: Text(task.title),
@@ -269,26 +250,23 @@ class _TasksScreenState extends State<TasksScreen> {
       isScrollControlled: true,
       backgroundColor: AppTheme.surfaceCard,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
         return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-            left: 20,
-            right: 20,
+            left: AppTheme.screenPaddingHorizontal,
+            right: AppTheme.screenPaddingHorizontal,
             top: 20,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Nueva Entrega',
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.textMain),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 14),
               TextField(
@@ -301,7 +279,7 @@ class _TasksScreenState extends State<TasksScreen> {
                 decoration:
                     const InputDecoration(labelText: 'Materia / Curso'),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               BounceTap(
                 onTap: () {
                   if (titleController.text.trim().isNotEmpty) {
@@ -328,15 +306,15 @@ class _TasksScreenState extends State<TasksScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
-                  child: const Text(
+                  child: Text(
                     'Guardar',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15),
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
+              const SizedBox(height: 4),
             ],
           ),
         );

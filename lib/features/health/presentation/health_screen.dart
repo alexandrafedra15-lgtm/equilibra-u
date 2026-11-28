@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_button.dart';
 
 class HealthScreen extends StatefulWidget {
   final AppState appState;
@@ -94,7 +95,7 @@ class _HealthScreenState extends State<HealthScreen>
                 decoration: AppTheme.cardDecoration,
                 child: Column(
                   children: [
-                    // Drops row (interactive)
+                    // Drops row (interactive with 350ms bottom-up fill animation)
                     AnimatedBuilder(
                       animation: _pulseAnim,
                       builder: (context, _) {
@@ -110,14 +111,31 @@ class _HealthScreenState extends State<HealthScreen>
                               onTap: filled ? null : _onWaterTap,
                               child: Transform.scale(
                                 scale: scale,
-                                child: Icon(
-                                  filled
-                                      ? Icons.water_drop
-                                      : Icons.water_drop_outlined,
-                                  size: 28,
-                                  color: filled
-                                      ? AppTheme.water
-                                      : AppTheme.borderSubtle,
+                                child: TweenAnimationBuilder<double>(
+                                  tween: Tween<double>(begin: 0.0, end: filled ? 1.0 : 0.0),
+                                  duration: const Duration(milliseconds: 350),
+                                  curve: Curves.easeOutCubic,
+                                  builder: (context, fillProgress, _) {
+                                    return Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.water_drop_outlined,
+                                          size: 28,
+                                          color: AppTheme.borderSubtle,
+                                        ),
+                                        if (fillProgress > 0)
+                                          ClipRect(
+                                            clipper: _WaterDropClipper(fillProgress),
+                                            child: const Icon(
+                                              Icons.water_drop_rounded,
+                                              size: 28,
+                                              color: AppTheme.water,
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
                                 ),
                               ),
                             );
@@ -127,28 +145,12 @@ class _HealthScreenState extends State<HealthScreen>
                     ),
                     const SizedBox(height: 16),
                     // Add water button
-                    BounceTap(
+                    AppButton(
+                      text: '+ Vaso de agua',
+                      variant: AppButtonVariant.secondary,
+                      width: double.infinity,
+                      height: 48,
                       onTap: _onWaterTap,
-                      child: Container(
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppTheme.tint(AppTheme.water),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.add, size: 18, color: AppTheme.water),
-                            const SizedBox(width: 6),
-                            Text(
-                              '+ Vaso de agua',
-                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                color: AppTheme.water,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -273,4 +275,18 @@ class _HealthScreenState extends State<HealthScreen>
       ),
     );
   }
+}
+
+class _WaterDropClipper extends CustomClipper<Rect> {
+  final double progress;
+  const _WaterDropClipper(this.progress);
+
+  @override
+  Rect getClip(Size size) {
+    final top = size.height * (1.0 - progress.clamp(0.0, 1.0));
+    return Rect.fromLTRB(0, top, size.width, size.height);
+  }
+
+  @override
+  bool shouldReclip(_WaterDropClipper oldClipper) => oldClipper.progress != progress;
 }

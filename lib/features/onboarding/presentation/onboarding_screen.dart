@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
-import '../../home/presentation/main_scaffold.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
 import '../../../core/widgets/app_logo.dart';

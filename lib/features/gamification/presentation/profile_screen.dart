@@ -239,6 +239,65 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: AppTheme.sectionSpacing),
 
+            // ── Estado de Canvas LMS ──────────────────────────────────
+            if (appState.canvasService.isConnected) ...[
+              Text('INTEGRACIÓN INSTITUCIONAL', style: AppTheme.sectionTitleStyle),
+              const SizedBox(height: 12),
+              FadeSlideIn(
+                delay: const Duration(milliseconds: 280),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: AppTheme.cardDecoration,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: AppTheme.tint(AppTheme.canvasBrand),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.school_rounded,
+                          color: AppTheme.canvasBrand,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Canvas conectado',
+                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.textPrimary,
+                              ),
+                            ),
+                            Text(
+                              appState.canvasService.isDemoMode
+                                  ? 'Modo demo activo'
+                                  : (appState.canvasService.canvasDomain ?? 'Institucional'),
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: AppTheme.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      AppButton.text(
+                        text: 'Desconectar',
+                        height: 36,
+                        onTap: () => _confirmDisconnectCanvas(context, appState),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppTheme.sectionSpacing),
+            ],
+
             // ── Exportar ficha ────────────────────────────────────────
             FadeSlideIn(
               delay: const Duration(milliseconds: 300),
@@ -653,6 +712,47 @@ class ProfileScreen extends StatelessWidget {
                   duration: Duration(seconds: 2),
                 ),
               );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _confirmDisconnectCanvas(BuildContext context, AppState appState) {
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceCard,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+        ),
+        title: Text(
+          '¿Desconectar Canvas?',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: const Text(
+          'Se eliminarán las credenciales de Canvas guardadas. Tus tareas locales existentes se mantendrán.',
+        ),
+        actions: [
+          AppButton.text(
+            text: 'Cancelar',
+            onTap: () => Navigator.of(dialogCtx).pop(),
+          ),
+          AppButton.text(
+            text: 'Desconectar',
+            onTap: () async {
+              Navigator.of(dialogCtx).pop();
+              await appState.disconnectCanvas();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Canvas desconectado.'),
+                  ),
+                );
+              }
             },
           ),
         ],

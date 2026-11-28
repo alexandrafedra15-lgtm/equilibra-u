@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import 'edit_profile_screen.dart';
@@ -232,6 +233,35 @@ class ProfileScreen extends StatelessWidget {
             }).toList(),
             const SizedBox(height: 24),
 
+            // Export Data Button (Rúbrica Opcional)
+            BounceTap(
+              onTap: () => _showExportDialog(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.primary.withOpacity(0.2)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: const [
+                    Icon(Icons.file_download_outlined, size: 18, color: AppTheme.primary),
+                    SizedBox(width: 8),
+                    Text(
+                      'Exportar Ficha de Balance y Entregas',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
             // Session & Account Button
             BounceTap(
               onTap: () async {
@@ -271,6 +301,94 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 20),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showExportDialog(BuildContext context) {
+    final stats = appState.userStats;
+    final health = appState.healthMetrics;
+
+    final buffer = StringBuffer();
+    buffer.writeln('========================================');
+    buffer.writeln('EQUILIBRA-U • FICHA DE RENDIMIENTO');
+    buffer.writeln('========================================');
+    buffer.writeln('Estudiante: ${stats.studentName}');
+    buffer.writeln('Universidad: ${stats.university}');
+    buffer.writeln('Carrera: ${stats.career} (${stats.currentSemester})');
+    buffer.writeln('Rol de Acceso: ${appState.currentUser?.roleLabel ?? "Estudiante Institucional"}');
+    buffer.writeln('Nivel Actual: ${stats.currentLevel} (${stats.levelTitle})');
+    buffer.writeln('Puntaje XP: ${stats.currentXp} XP');
+    buffer.writeln('Racha de Estudio: ${stats.studyStreakDays} días');
+    buffer.writeln('Racha de Salud: ${health.healthStreakDays} días');
+    buffer.writeln('----------------------------------------');
+    buffer.writeln('MÉTRICAS DIARIAS DE BALANCE:');
+    buffer.writeln('• Hidratación: ${health.waterGlassesCurrent} de ${health.waterGlassesTarget} vasos');
+    buffer.writeln('• Sueño: ${health.sleepHoursLastNight}h (Meta: ${health.sleepHoursTarget}h)');
+    buffer.writeln('• Ejercicio: ${health.exerciseMinutesCurrent} min (Meta: ${health.exerciseMinutesTarget} min)');
+    buffer.writeln('----------------------------------------');
+    buffer.writeln('ENTREGAS ACTIVAS (CANVAS / LOCAL):');
+    for (var t in appState.tasks) {
+      final mark = t.status.index == 2 ? '[COMPLETADA]' : '[PENDIENTE]';
+      buffer.writeln('• $mark ${t.courseName}: ${t.title} (${t.daysRemaining}d restantes)');
+    }
+    buffer.writeln('========================================');
+
+    final exportText = buffer.toString();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.surfaceCard,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: const [
+            Icon(Icons.description_outlined, color: AppTheme.primary),
+            SizedBox(width: 8),
+            Text('Ficha de Rendimiento', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.bgSand,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppTheme.borderSubtle),
+              ),
+              child: Text(
+                exportText,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 11, color: AppTheme.textMain),
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cerrar'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.primary,
+              foregroundColor: Colors.white,
+            ),
+            icon: const Icon(Icons.copy, size: 16),
+            label: const Text('Copiar Reporte'),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: exportText));
+              Navigator.of(ctx).pop();
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Reporte copiado al portapapeles.'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            },
+          ),
+        ],
       ),
     );
   }

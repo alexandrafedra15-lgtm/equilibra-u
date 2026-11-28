@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../widgets/animated_widgets.dart';
 import '../services/storage_service.dart';
+import '../security/security_utils.dart';
 import '../../features/tasks/models/task_model.dart';
+import '../../features/auth/models/auth_user.dart';
 import '../../features/canvas/services/canvas_service.dart';
 import '../../features/health/models/health_metrics.dart';
 import '../../features/gamification/models/user_stats.dart';
@@ -17,6 +19,7 @@ class AppState extends ChangeNotifier {
   List<ScheduleBlock> scheduleBlocks = [];
   bool isSyncingCanvas = false;
   bool isInitialized = false;
+  AuthUser? currentUser;
 
   AppState() {
     healthMetrics = HealthMetrics();
@@ -28,6 +31,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> initPersistence() async {
     try {
+      currentUser = await storage.loadAuthUser();
       await storage.loadUserStats(userStats);
       await storage.loadHealthMetrics(healthMetrics);
       final savedTasks = await storage.loadTasks();
@@ -41,6 +45,55 @@ class AppState extends ChangeNotifier {
       isInitialized = true;
       notifyListeners();
     } catch (_) {}
+  }
+
+  // ─── Autenticación & Roles Estudiantiles ─────────────────────────────────────
+  Future<bool> loginWithCredentials({
+    required String email,
+    required String password,
+    String? name,
+    String? university,
+  }) async {
+    final trimmedEmail = email.trim().toLowerCase();
+    final hash = SecurityUtils.hashPassword(password.trim());
+
+    final displayName = name?.trim().isNotEmpty == true
+        ? name!.trim()
+        : trimmedEmail.split('@').first.replaceAll('.', ' ');
+    final uniName = university?.trim().isNotEmpty == true
+        ? university!.trim()
+        : userStats.university;
+
+    currentUser = AuthUser(
+      email: trimmedEmail,
+      studentName: displayName,
+      university: uniName,
+      role: StudentRole.institucional,
+      passwordHash: hash,
+      isCanvasConnected: canvasService.isConnected,
+      createdAt: DateTime.now(),
+    );
+
+    userStats.studentName = displayName;
+    userStats.university = uniName;
+
+    await storage.saveAuthUser(currentUser!);
+    await storage.saveUserStats(userStats);
+    awardXp(100, reason: 'Verificación de cuenta institucional');
+    notifyListeners();
+    return true;
+  }
+
+  Future<void> loginAsGuest() async {
+    currentUser = AuthUser.guest();
+    await storage.saveAuthUser(currentUser!);
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    currentUser = null;
+    await storage.clearAuthUser();
+    notifyListeners();
   }
 
   void _initializeDefaultSchedule() {

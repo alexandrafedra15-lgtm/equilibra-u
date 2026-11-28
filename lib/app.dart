@@ -3,6 +3,7 @@ import 'core/theme/app_theme.dart';
 import 'core/state/app_state.dart';
 import 'features/onboarding/presentation/onboarding_screen.dart';
 import 'features/home/presentation/main_scaffold.dart';
+import 'features/auth/presentation/login_screen.dart';
 
 class UPadApp extends StatefulWidget {
   const UPadApp({Key? key}) : super(key: key);
@@ -24,6 +25,10 @@ class _UPadAppState extends State<UPadApp> {
 
   Future<void> _checkOnboarding() async {
     final done = await _appState.storage.isOnboardingDone();
+    final user = await _appState.storage.loadAuthUser();
+    if (user != null) {
+      _appState.currentUser = user;
+    }
     if (mounted) {
       setState(() {
         _isOnboardingDone = done;
@@ -39,9 +44,11 @@ class _UPadAppState extends State<UPadApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       home: _checkedOnboarding
-          ? (_isOnboardingDone
-              ? MainScaffold(appState: _appState)
-              : OnboardingScreen(appState: _appState))
+          ? (!_isOnboardingDone
+              ? OnboardingScreen(appState: _appState)
+              : (_appState.currentUser != null
+                  ? MainScaffold(appState: _appState)
+                  : LoginScreen(appState: _appState)))
           : const Scaffold(
               backgroundColor: AppTheme.bgSand,
               body: Center(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../home/presentation/main_scaffold.dart';
+import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -68,7 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     widget.appState.awardXp(100, reason: 'Inicio en Equilibra-U');
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-          builder: (_) => MainScaffold(appState: widget.appState)),
+          builder: (_) => LoginScreen(appState: widget.appState)),
     );
   }
 

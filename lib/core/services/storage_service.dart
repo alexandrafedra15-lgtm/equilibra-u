@@ -4,6 +4,7 @@ import '../../features/gamification/models/user_stats.dart';
 import '../../features/health/models/health_metrics.dart';
 import '../../features/tasks/models/task_model.dart';
 import '../../features/schedule/models/schedule_block.dart';
+import '../../features/auth/models/auth_user.dart';
 
 class StorageService {
   static const String _keyUserStats = 'eq_user_stats';
@@ -11,6 +12,30 @@ class StorageService {
   static const String _keyTasks = 'eq_tasks';
   static const String _keySchedule = 'eq_schedule';
   static const String _keyOnboardingDone = 'eq_onboarding_done';
+  static const String _keyAuthUser = 'eq_auth_user';
+
+  // ─── Autenticación & Rol ────────────────────────────────────────────────────
+  Future<void> saveAuthUser(AuthUser user) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyAuthUser, jsonEncode(user.toJson()));
+  }
+
+  Future<AuthUser?> loadAuthUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyAuthUser);
+    if (raw == null) return null;
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      return AuthUser.fromJson(map);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> clearAuthUser() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyAuthUser);
+  }
 
   // ─── Onboarding ─────────────────────────────────────────────────────────────
   Future<bool> isOnboardingDone() async {

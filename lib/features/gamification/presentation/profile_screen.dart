@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import 'edit_profile_screen.dart';
+import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -88,6 +89,42 @@ class ProfileScreen extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                           color: AppTheme.primaryDark,
                         ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: (appState.currentUser?.isVerified ?? false)
+                            ? AppTheme.primary.withOpacity(0.1)
+                            : AppTheme.borderSubtle.withOpacity(0.5),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            (appState.currentUser?.isVerified ?? false)
+                                ? Icons.verified_user
+                                : Icons.person_outline,
+                            size: 13,
+                            color: (appState.currentUser?.isVerified ?? false)
+                                ? AppTheme.primary
+                                : AppTheme.textSub,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            appState.currentUser?.roleLabel ??
+                                'Estudiante Institucional Verificado',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: (appState.currentUser?.isVerified ?? false)
+                                  ? AppTheme.primary
+                                  : AppTheme.textSub,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -193,6 +230,45 @@ class ProfileScreen extends StatelessWidget {
                 child: _AchievementCard(ach: ach),
               );
             }).toList(),
+            const SizedBox(height: 24),
+
+            // Session & Account Button
+            BounceTap(
+              onTap: () async {
+                await appState.logout();
+                if (context.mounted) {
+                  Navigator.of(context).pushAndRemoveUntil(
+                    MaterialPageRoute(
+                      builder: (_) => LoginScreen(appState: appState),
+                    ),
+                    (route) => false,
+                  );
+                }
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppTheme.borderSubtle),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: const [
+                    Icon(Icons.logout, size: 16, color: AppTheme.textSub),
+                    SizedBox(width: 8),
+                    Text(
+                      'Cambiar Cuenta / Cerrar Sesión',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textSub,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
           ],
         ),
       ),

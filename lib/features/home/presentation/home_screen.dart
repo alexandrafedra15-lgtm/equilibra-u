@@ -678,7 +678,7 @@ class _AnimatedTaskRowState extends State<_AnimatedTaskRow>
                       ),
                     Expanded(
                       child: Text(
-                        widget.task.courseName,
+                        widget.task.displayCourseName,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontSize: 11,
                           color: AppTheme.textSecondary,
@@ -705,7 +705,7 @@ class _AnimatedTaskRowState extends State<_AnimatedTaskRow>
                             : TextDecoration.none,
                   ),
                   child: Text(
-                    widget.task.title,
+                    widget.task.displayTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

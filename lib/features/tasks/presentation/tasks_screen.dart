@@ -210,6 +210,7 @@ class _TasksScreenState extends State<TasksScreen> {
       },
       child: BounceTap(
         onTap: () => widget.appState.toggleTaskStatus(task),
+        onLongPress: () => _showTaskDetails(context, task),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
@@ -241,7 +242,7 @@ class _TasksScreenState extends State<TasksScreen> {
                     ),
                   Expanded(
                     child: Text(
-                      task.courseName,
+                      task.displayCourseName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -302,7 +303,7 @@ class _TasksScreenState extends State<TasksScreen> {
                         color: isDone ? AppTheme.textSecondary : AppTheme.textPrimary,
                         decoration: isDone ? TextDecoration.lineThrough : null,
                       ),
-                      child: Text(task.title),
+                      child: Text(task.displayTitle),
                     ),
                   ),
                 ],
@@ -311,6 +312,96 @@ class _TasksScreenState extends State<TasksScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  void _showTaskDetails(BuildContext context, TaskModel task) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.surfaceCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  if (task.isFromCanvas)
+                    Container(
+                      margin: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppTheme.tint(AppTheme.canvasBrand),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'CANVAS',
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.canvasBrand,
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: Text(
+                      task.courseName,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: AppTheme.textSecondary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                task.title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+              if (task.description.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  task.description,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  const Icon(Icons.event_outlined, size: 16, color: AppTheme.textSecondary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Vence: ${task.dueDate.day}/${task.dueDate.month}/${task.dueDate.year}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '+${task.xpReward} XP',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.accentSand,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

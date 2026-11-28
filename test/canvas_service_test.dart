@@ -167,5 +167,19 @@ void main() {
       expect(task.isFromCanvas, isTrue);
       expect(task.status, TaskStatus.completada);
     });
+
+    test('limpia sufijo de sección de curso con regex', () {
+      expect(
+        TaskModel.cleanCourseName('Programación en Móviles Avanzado - C24 5to C-A - A'),
+        'Programación en Móviles Avanzado',
+      );
+    });
+
+    test('limpia prefijo de código de tarea con regex', () {
+      expect(
+        TaskModel.cleanTaskTitle('GLAB-S16-YURBIOLA-2026-02-INFORME: Trabajo Final Escrito PMD'),
+        'INFORME: Trabajo Final Escrito PMD',
+      );
+    });
   });
 }

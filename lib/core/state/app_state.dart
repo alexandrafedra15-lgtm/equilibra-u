@@ -278,8 +278,8 @@ class AppState extends ChangeNotifier {
           final diff = cTask.dueDate.difference(now);
           if (diff.inHours <= 24) {
             NotificationService().showTaskDueReminder(
-              taskTitle: cTask.title,
-              courseName: cTask.courseName,
+              taskTitle: cTask.displayTitle,
+              courseName: cTask.displayCourseName,
             );
           }
         }

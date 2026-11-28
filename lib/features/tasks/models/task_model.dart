@@ -35,6 +35,21 @@ class TaskModel {
     return difference.inDays;
   }
 
+  static String cleanCourseName(String name) {
+    final cleaned = name.replaceAll(RegExp(r'\s*-\s*C\d{2}\b.*$'), '').trim();
+    return cleaned.isNotEmpty ? cleaned : name;
+  }
+
+  static String cleanTaskTitle(String rawTitle) {
+    final cleaned = rawTitle
+        .replaceAll(RegExp(r'^_?[A-Z]{3,5}-S\d{1,2}-[A-Z]+-\d{4}(?:-\d{1,2})?-?\s*'), '')
+        .trim();
+    return cleaned.isNotEmpty ? cleaned : rawTitle;
+  }
+
+  String get displayCourseName => cleanCourseName(courseName);
+  String get displayTitle => cleanTaskTitle(title);
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/services/notification_service.dart';
 
 enum PomodoroMode { focus, shortBreak, longBreak }
 
@@ -110,6 +111,7 @@ class _PomodoroScreenState extends State<PomodoroScreen>
   void _handleSessionCompleted() {
     if (_mode == PomodoroMode.focus) {
       widget.appState.awardXp(50, reason: 'Sesión Pomodoro: $_selectedCourse');
+      NotificationService().showPomodoroCompleted(courseName: _selectedCourse);
       _showCompletionDialog(
         title: '¡Sesión de Estudio Completada!',
         message:

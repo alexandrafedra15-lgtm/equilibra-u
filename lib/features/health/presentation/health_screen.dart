@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/services/notification_service.dart';
 
 class HealthScreen extends StatefulWidget {
   final AppState appState;
@@ -49,7 +50,25 @@ class _HealthScreenState extends State<HealthScreen>
 
     return Scaffold(
       backgroundColor: AppTheme.bgSand,
-      appBar: AppBar(title: const Text('Balance & Hábitos')),
+      appBar: AppBar(
+        title: const Text('Balance & Hábitos'),
+        actions: [
+          IconButton(
+            tooltip: 'Activar recordatorio de agua',
+            icon: const Icon(Icons.notifications_outlined, color: AppTheme.primary),
+            onPressed: () {
+              final left = metrics.waterGlassesTarget - metrics.waterGlassesCurrent;
+              NotificationService().showWaterReminder(glassesRemaining: left > 0 ? left : 1);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Notificación de recordatorio de agua enviada.'),
+                  duration: Duration(seconds: 2),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         child: Column(

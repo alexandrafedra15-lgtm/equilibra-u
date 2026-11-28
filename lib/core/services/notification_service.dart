@@ -45,7 +45,7 @@ class NotificationService {
   Future<void> showWaterReminder({int glassesRemaining = 4}) async {
     await _showNotification(
       id: 101,
-      title: 'Pausa de Hidratación 💧',
+      title: 'Pausa de Hidratación',
       body: 'Tu cuerpo y memoria necesitan balance. Te faltan $glassesRemaining vasos para tu meta diaria.',
     );
   }
@@ -53,7 +53,7 @@ class NotificationService {
   Future<void> showTaskDueReminder({required String taskTitle, required String courseName}) async {
     await _showNotification(
       id: 102,
-      title: 'Entrega Próxima en Canvas 📚',
+      title: 'Entrega Próxima en Canvas',
       body: '$courseName: "$taskTitle" vence pronto. ¡Revisa tus pendientes!',
     );
   }
@@ -61,7 +61,7 @@ class NotificationService {
   Future<void> showPomodoroCompleted({required String courseName}) async {
     await _showNotification(
       id: 103,
-      title: '¡Sesión de Estudio Completada! 🌿',
+      title: '¡Sesión de Estudio Completada!',
       body: 'Gran concentración en $courseName (+50 XP). Tómate 5 minutos de descanso.',
     );
   }
@@ -69,7 +69,7 @@ class NotificationService {
   Future<void> showAchievementUnlocked({required String achievementTitle}) async {
     await _showNotification(
       id: 104,
-      title: '¡Nuevo Logro Desbloqueado! 🎖️',
+      title: '¡Nuevo Logro Desbloqueado!',
       body: 'Has alcanzado: "$achievementTitle". ¡Sigue manteniendo tu equilibrio!',
     );
   }

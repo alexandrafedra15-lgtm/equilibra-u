@@ -3,6 +3,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../models/schedule_block.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/app_button.dart';
 
 class ScheduleScreen extends StatefulWidget {
   final AppState appState;
@@ -13,11 +14,10 @@ class ScheduleScreen extends StatefulWidget {
   State<ScheduleScreen> createState() => _ScheduleScreenState();
 }
 
-class _ScheduleScreenState extends State<ScheduleScreen>
-    with SingleTickerProviderStateMixin {
+class _ScheduleScreenState extends State<ScheduleScreen> {
   int _selectedDayIndex = 0;
   final List<String> _days = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-  late AnimationController _listCtrl;
+  late final PageController _pageController;
 
   @override
   void initState() {
@@ -25,20 +25,24 @@ class _ScheduleScreenState extends State<ScheduleScreen>
     // Start on current weekday (0=Mon … 6=Sun)
     final w = DateTime.now().weekday - 1;
     _selectedDayIndex = w.clamp(0, 6);
-    _listCtrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 400));
-    _listCtrl.forward();
+    _pageController = PageController(initialPage: _selectedDayIndex);
   }
 
   @override
   void dispose() {
-    _listCtrl.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
   void _onDayChanged(int index) {
-    _listCtrl.forward(from: 0);
     setState(() => _selectedDayIndex = index);
+    if (_pageController.hasClients && _pageController.page?.round() != index) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   @override
@@ -151,36 +155,39 @@ class _ScheduleScreenState extends State<ScheduleScreen>
             ),
           ),
 
-          // ── Schedule blocks ─────────────────────────────────────────
+          // ── Schedule blocks PageView horizontal ─────────────────────
           Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, anim) => FadeTransition(
-                opacity: anim,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0.04, 0),
-                    end: Offset.zero,
-                  ).animate(anim),
-                  child: child,
-                ),
-              ),
-              child: dayBlocks.isEmpty
-                  ? _buildEmptyState(key: ValueKey(_selectedDayIndex))
-                  : ListView.builder(
-                      key: ValueKey(_selectedDayIndex),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTheme.screenPaddingHorizontal,
-                        vertical: 12,
-                      ),
-                      itemCount: dayBlocks.length,
-                      itemBuilder: (context, index) {
-                        return FadeSlideIn(
-                          delay: Duration(milliseconds: 50 * index),
-                          child: _buildScheduleCard(dayBlocks[index]),
-                        );
-                      },
-                    ),
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: _days.length,
+              physics: const BouncingScrollPhysics(),
+              onPageChanged: (index) {
+                setState(() => _selectedDayIndex = index);
+              },
+              itemBuilder: (context, dayIndex) {
+                final dayBlocks = widget.appState.scheduleBlocks
+                    .where((b) => b.dayIndex == dayIndex)
+                    .toList();
+
+                if (dayBlocks.isEmpty) {
+                  return _buildEmptyState(key: ValueKey(dayIndex));
+                }
+
+                return ListView.builder(
+                  key: ValueKey(dayIndex),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTheme.screenPaddingHorizontal,
+                    vertical: 12,
+                  ),
+                  itemCount: dayBlocks.length,
+                  itemBuilder: (context, index) {
+                    return FadeSlideIn(
+                      index: index,
+                      child: _buildScheduleCard(dayBlocks[index]),
+                    );
+                  },
+                );
+              },
             ),
           ),
         ],
@@ -520,7 +527,9 @@ class _ScheduleScreenState extends State<ScheduleScreen>
 
                     const SizedBox(height: 20),
 
-                    BounceTap(
+                    AppButton(
+                      text: 'Guardar Bloque (+25 XP)',
+                      width: double.infinity,
                       onTap: () {
                         if (titleController.text.trim().isNotEmpty) {
                           Color blockColor = AppTheme.primary;
@@ -550,23 +559,9 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                           );
 
                           Navigator.of(context).pop();
-                          setState(() => _selectedDayIndex = selectedDay);
+                          _onDayChanged(selectedDay);
                         }
                       },
-                      child: Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: AppTheme.primary,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          'Guardar Bloque (+25 XP)',
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
                     ),
                     const SizedBox(height: 4),
                   ],

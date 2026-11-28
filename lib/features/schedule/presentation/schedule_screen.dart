@@ -109,8 +109,8 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                         horizontal: 12, vertical: 10),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppTheme.primary
-                          : Colors.grey.withOpacity(0.08),
+                          ? AppTheme.leaf
+                          : AppTheme.surfaceSubtle,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
@@ -119,9 +119,9 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                           _days[index],
                           style: TextStyle(
                             color: isSelected
-                                ? Colors.white
-                                : AppTheme.textDark,
-                            fontWeight: FontWeight.bold,
+                                ? AppTheme.textPrimary
+                                : AppTheme.textSecondary,
+                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                             fontSize: 13,
                           ),
                         ),
@@ -133,8 +133,8 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                           decoration: BoxDecoration(
                             color: blocksCount > 0
                                 ? (isSelected
-                                    ? Colors.white
-                                    : AppTheme.primary)
+                                    ? AppTheme.textPrimary
+                                    : AppTheme.leaf)
                                 : Colors.transparent,
                             shape: BoxShape.circle,
                           ),

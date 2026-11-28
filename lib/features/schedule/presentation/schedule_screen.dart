@@ -47,10 +47,6 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final dayBlocks = widget.appState.scheduleBlocks
-        .where((b) => b.dayIndex == _selectedDayIndex)
-        .toList();
-
     return Scaffold(
       backgroundColor: AppTheme.bgSand,
       appBar: AppBar(

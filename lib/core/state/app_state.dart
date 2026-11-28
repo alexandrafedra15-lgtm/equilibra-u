@@ -216,6 +216,13 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void deleteTask(String id) {
+    tasks.removeWhere((t) => t.id == id);
+    AppHaptics.light();
+    storage.saveTasks(tasks);
+    notifyListeners();
+  }
+
   void toggleTaskStatus(TaskModel task) {
     if (task.status == TaskStatus.completada) {
       task.status = TaskStatus.pendiente;

@@ -180,9 +180,7 @@ class _TasksScreenState extends State<TasksScreen> {
           widget.appState.toggleTaskStatus(task);
           return false;
         } else {
-          widget.appState.tasks.removeWhere((t) => t.id == task.id);
-          widget.appState.storage.saveTasks(widget.appState.tasks);
-          widget.appState.notifyListeners();
+          widget.appState.deleteTask(task.id);
           return true;
         }
       },

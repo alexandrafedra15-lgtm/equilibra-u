@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../widgets/animated_widgets.dart';
 import '../services/storage_service.dart';
+import '../services/notification_service.dart';
 import '../security/security_utils.dart';
 import '../../features/tasks/models/task_model.dart';
 import '../../features/auth/models/auth_user.dart';
@@ -20,6 +21,7 @@ class AppState extends ChangeNotifier {
   bool isSyncingCanvas = false;
   bool isInitialized = false;
   AuthUser? currentUser;
+  DateTime? lastCanvasSync;
 
   AppState() {
     healthMetrics = HealthMetrics();
@@ -35,6 +37,23 @@ class AppState extends ChangeNotifier {
       await storage.loadUserStats(userStats);
       if (currentUser != null && currentUser!.studentName.isNotEmpty) {
         userStats.studentName = currentUser!.studentName;
+      }
+      final canvasCreds = await storage.loadCanvasCredentials();
+      lastCanvasSync = await storage.loadCanvasLastSync();
+      if (canvasCreds != null) {
+        final url = canvasCreds['url'] as String;
+        final token = canvasCreds['token'] as String?;
+        final isDemo = canvasCreds['isDemo'] as bool;
+        canvasService.baseUrl = url;
+        canvasService.apiToken = token;
+        canvasService.isDemoMode = isDemo;
+        canvasService.isConnected = true;
+        if (currentUser != null && !currentUser!.isCanvasConnected) {
+          currentUser = currentUser!.copyWith(isCanvasConnected: true);
+        }
+        if (!isDemo) {
+          syncCanvasData(background: true);
+        }
       }
       if (canvasService.isConnected) {
         try {
@@ -180,32 +199,113 @@ class AppState extends ChangeNotifier {
   }
 
   // Canvas Actions
-  Future<void> connectAndSyncCanvas(String domain, String token) async {
+  Future<void> connectAndSyncCanvas(String domain, String token, {bool demo = false}) async {
     isSyncingCanvas = true;
     notifyListeners();
 
-    await canvasService.connect(domain: domain, token: token);
-    final canvasTasks = await canvasService.fetchAssignmentsAsTasks();
+    try {
+      await canvasService.connect(domain: domain, token: token, demo: demo);
+      await storage.saveCanvasCredentials(
+        url: canvasService.baseUrl,
+        token: token,
+        isDemo: demo,
+      );
 
-    // Merge canvas tasks avoid duplicates
-    for (var cTask in canvasTasks) {
-      if (!tasks.any((t) => t.id == cTask.id)) {
-        tasks.insert(0, cTask);
+      await syncCanvasData();
+
+      // Bonus XP
+      awardXp(150, reason: 'Conexión exitosa con Canvas');
+
+      // Desbloquea logro solo si fue sincronización real (no demo)
+      if (!demo) {
+        try {
+          final canvasAch = userStats.achievements.firstWhere((a) => a.id == 'canvas_sync');
+          if (!canvasAch.isUnlocked) {
+            canvasAch.isUnlocked = true;
+            NotificationService().showAchievementUnlocked(achievementTitle: canvasAch.title);
+          }
+        } catch (_) {}
       }
+
+      if (currentUser != null) {
+        currentUser = currentUser!.copyWith(isCanvasConnected: true);
+        await storage.saveAuthUser(currentUser!);
+      }
+    } finally {
+      isSyncingCanvas = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> syncCanvasData({bool background = false}) async {
+    if (!canvasService.isConnected) return;
+    if (!background) {
+      isSyncingCanvas = true;
+      notifyListeners();
     }
 
-    // Award bonus XP for syncing Canvas!
-    awardXp(150, reason: 'Conexión exitosa con Canvas');
-
-    // Unlock Canvas achievement
     try {
-      final canvasAch = userStats.achievements.firstWhere((a) => a.id == 'canvas_sync');
-      if (!canvasAch.isUnlocked) {
-        canvasAch.isUnlocked = true;
-      }
-    } catch (_) {}
+      final canvasTasks = await canvasService.fetchAssignmentsAsTasks();
+      final now = DateTime.now();
 
-    isSyncingCanvas = false;
+      // Merge canvas tasks preserving local completion status
+      for (var cTask in canvasTasks) {
+        final existingIndex = tasks.indexWhere((t) => t.id == cTask.id);
+        if (existingIndex >= 0) {
+          final existing = tasks[existingIndex];
+          final preservedStatus = existing.status == TaskStatus.completada
+              ? TaskStatus.completada
+              : cTask.status;
+
+          tasks[existingIndex] = TaskModel(
+            id: cTask.id,
+            title: cTask.title,
+            description: cTask.description,
+            courseName: cTask.courseName,
+            dueDate: cTask.dueDate,
+            priority: cTask.priority,
+            status: preservedStatus,
+            isFromCanvas: true,
+            canvasUrl: cTask.canvasUrl,
+            xpReward: cTask.xpReward,
+          );
+        } else {
+          tasks.insert(0, cTask);
+        }
+
+        // Notificación si faltan < 24h para la entrega pendiente
+        if (cTask.status != TaskStatus.completada && cTask.dueDate.isAfter(now)) {
+          final diff = cTask.dueDate.difference(now);
+          if (diff.inHours <= 24) {
+            NotificationService().showTaskDueReminder(
+              taskTitle: cTask.title,
+              courseName: cTask.courseName,
+            );
+          }
+        }
+      }
+
+      lastCanvasSync = DateTime.now();
+      await storage.saveCanvasLastSync(lastCanvasSync!);
+      await storage.saveTasks(tasks);
+    } catch (_) {
+      if (!background) rethrow;
+    } finally {
+      if (!background) {
+        isSyncingCanvas = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> disconnectCanvas() async {
+    canvasService.disconnect();
+    await storage.clearCanvasCredentials();
+    lastCanvasSync = null;
+    if (currentUser != null) {
+      currentUser = currentUser!.copyWith(isCanvasConnected: false);
+      await storage.saveAuthUser(currentUser!);
+    }
     notifyListeners();
   }
 

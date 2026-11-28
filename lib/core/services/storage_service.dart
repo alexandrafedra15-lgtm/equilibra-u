@@ -13,6 +13,10 @@ class StorageService {
   static const String _keySchedule = 'eq_schedule';
   static const String _keyOnboardingDone = 'eq_onboarding_done';
   static const String _keyAuthUser = 'eq_auth_user';
+  static const String _keyCanvasUrl = 'eq_canvas_url';
+  static const String _keyCanvasToken = 'eq_canvas_token';
+  static const String _keyCanvasIsDemo = 'eq_canvas_is_demo';
+  static const String _keyCanvasLastSync = 'eq_canvas_last_sync';
 
   // ─── Autenticación & Rol ────────────────────────────────────────────────────
   Future<void> saveAuthUser(AuthUser user) async {
@@ -176,5 +180,52 @@ class StorageService {
     } catch (_) {
       return null;
     }
+  }
+
+  // ─── Canvas Credentials & Sync ────────────────────────────────────────────
+  Future<void> saveCanvasCredentials({
+    required String url,
+    String? token,
+    required bool isDemo,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyCanvasUrl, url);
+    if (token != null && token.isNotEmpty) {
+      await prefs.setString(_keyCanvasToken, token);
+    } else {
+      await prefs.remove(_keyCanvasToken);
+    }
+    await prefs.setBool(_keyCanvasIsDemo, isDemo);
+  }
+
+  Future<Map<String, dynamic>?> loadCanvasCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    final url = prefs.getString(_keyCanvasUrl);
+    if (url == null || url.isEmpty) return null;
+    return {
+      'url': url,
+      'token': prefs.getString(_keyCanvasToken),
+      'isDemo': prefs.getBool(_keyCanvasIsDemo) ?? false,
+    };
+  }
+
+  Future<void> clearCanvasCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyCanvasUrl);
+    await prefs.remove(_keyCanvasToken);
+    await prefs.remove(_keyCanvasIsDemo);
+    await prefs.remove(_keyCanvasLastSync);
+  }
+
+  Future<void> saveCanvasLastSync(DateTime dt) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyCanvasLastSync, dt.toIso8601String());
+  }
+
+  Future<DateTime?> loadCanvasLastSync() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyCanvasLastSync);
+    if (raw == null) return null;
+    return DateTime.tryParse(raw);
   }
 }

@@ -40,13 +40,23 @@ class _TasksScreenState extends State<TasksScreen> {
         actions: [
           IconButton(
             tooltip: 'Sincronizar Canvas',
-            icon: const Icon(Icons.sync_rounded, color: AppTheme.primary, size: 22),
+            icon: widget.appState.isSyncingCanvas
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.sync_rounded, color: AppTheme.primary, size: 22),
             onPressed: () {
-              showDialog(
-                context: context,
-                builder: (context) =>
-                    CanvasConnectDialog(appState: widget.appState),
-              );
+              if (widget.appState.canvasService.isConnected) {
+                widget.appState.syncCanvasData();
+              } else {
+                showDialog(
+                  context: context,
+                  builder: (context) =>
+                      CanvasConnectDialog(appState: widget.appState),
+                );
+              }
             },
           ),
         ],
@@ -86,17 +96,30 @@ class _TasksScreenState extends State<TasksScreen> {
             ),
           ),
           Expanded(
-            child: filteredTasks.isEmpty
-                ? Center(
-                    child: Text(
-                      'No hay tareas por aquí.',
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: AppTheme.textSecondary,
-                        fontStyle: FontStyle.italic,
-                      ),
-                    ),
-                  )
-                : ListView.builder(
+            child: RefreshIndicator(
+              onRefresh: () async {
+                if (widget.appState.canvasService.isConnected) {
+                  await widget.appState.syncCanvasData();
+                }
+              },
+              child: filteredTasks.isEmpty
+                  ? ListView(
+                      children: [
+                        SizedBox(
+                          height: MediaQuery.of(context).size.height * 0.4,
+                          child: Center(
+                            child: Text(
+                              'No hay tareas por aquí.',
+                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: AppTheme.textSecondary,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppTheme.screenPaddingHorizontal,
                       vertical: 8,
@@ -109,6 +132,7 @@ class _TasksScreenState extends State<TasksScreen> {
                       );
                     },
                   ),
+            ),
           ),
         ],
       ),

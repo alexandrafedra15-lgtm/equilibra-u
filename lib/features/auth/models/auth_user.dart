@@ -65,4 +65,23 @@ class AuthUser {
         isCanvasConnected: false,
         createdAt: DateTime.now(),
       );
+
+  AuthUser copyWith({
+    String? email,
+    String? studentName,
+    String? university,
+    StudentRole? role,
+    String? passwordHash,
+    bool? isCanvasConnected,
+    DateTime? createdAt,
+  }) =>
+      AuthUser(
+        email: email ?? this.email,
+        studentName: studentName ?? this.studentName,
+        university: university ?? this.university,
+        role: role ?? this.role,
+        passwordHash: passwordHash ?? this.passwordHash,
+        isCanvasConnected: isCanvasConnected ?? this.isCanvasConnected,
+        createdAt: createdAt ?? this.createdAt,
+      );
 }

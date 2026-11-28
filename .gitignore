@@ -28,3 +28,7 @@ build/
 
 # Windows
 Thumbs.db
+
+# Entry files
+_entrada/
+

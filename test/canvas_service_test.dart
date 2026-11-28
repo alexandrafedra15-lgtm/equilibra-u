@@ -116,7 +116,19 @@ void main() {
     });
   });
 
-  group('Mapeo de Canvas a TaskModel', () {
+  group('Mapeo de Canvas a TaskModel y Cursos', () {
+    test('mapea JSON de CanvasCourse correctamente', () {
+      final json = {
+        'id': 202,
+        'name': 'Física Moderna',
+        'course_code': 'FIS-201',
+      };
+      final course = CanvasCourse.fromJson(json);
+      expect(course.id, '202');
+      expect(course.name, 'Física Moderna');
+      expect(course.courseCode, 'FIS-201');
+    });
+
     test('mapea JSON de CanvasAssignment a TaskModel correctamente', () {
       final json = {
         'id': 101,

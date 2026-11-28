@@ -239,15 +239,19 @@ class _TasksScreenState extends State<TasksScreen> {
                         ),
                       ),
                     ),
-                  Text(
-                    task.courseName,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textSecondary,
+                  Expanded(
+                    child: Text(
+                      task.courseName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.textSecondary,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(width: 8),
                   AnimatedContainer(
                     duration: const Duration(milliseconds: 300),
                     padding:

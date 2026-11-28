@@ -683,6 +683,7 @@ class _AnimatedTaskRowState extends State<_AnimatedTaskRow>
                           fontSize: 11,
                           color: AppTheme.textSecondary,
                         ),
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -703,7 +704,11 @@ class _AnimatedTaskRowState extends State<_AnimatedTaskRow>
                             ? TextDecoration.lineThrough
                             : TextDecoration.none,
                   ),
-                  child: Text(widget.task.title),
+                  child: Text(
+                    widget.task.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),

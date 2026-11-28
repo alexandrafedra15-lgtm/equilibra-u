@@ -47,13 +47,32 @@ class ProfileScreen extends StatelessWidget {
                       width: 84,
                       height: 84,
                       decoration: BoxDecoration(
-                        color: AppTheme.primary.withOpacity(0.1),
+                        gradient: const LinearGradient(
+                          colors: [AppTheme.primary, AppTheme.leaf],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
                         shape: BoxShape.circle,
-                        border: Border.all(
-                            color: AppTheme.primary.withOpacity(0.2), width: 2),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primary.withOpacity(0.25),
+                            blurRadius: 14,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
                       ),
-                      child: const Icon(Icons.person_outline,
-                          size: 44, color: AppTheme.primary),
+                      alignment: Alignment.center,
+                      child: Text(
+                        stats.studentName.trim().isNotEmpty
+                            ? stats.studentName.trim()[0].toUpperCase()
+                            : 'U',
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontSerif,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -482,10 +501,28 @@ class _AchievementCardState extends State<_AchievementCard>
     super.dispose();
   }
 
+  (IconData, Color) _getAchievementVisual(String id, String title) {
+    final lower = '$id $title'.toLowerCase();
+    if (lower.contains('streak') || lower.contains('racha') || lower.contains('fuego')) {
+      return (Icons.local_fire_department_rounded, AppTheme.accentRose);
+    }
+    if (lower.contains('hydrat') || lower.contains('agua') || lower.contains('cerebro')) {
+      return (Icons.water_drop_rounded, AppTheme.water);
+    }
+    if (lower.contains('sleep') || lower.contains('sueño') || lower.contains('descanso')) {
+      return (Icons.nights_stay_rounded, AppTheme.sleep);
+    }
+    if (lower.contains('profile') || lower.contains('identidad') || lower.contains('estudio') || lower.contains('carrera')) {
+      return (Icons.school_rounded, AppTheme.primary);
+    }
+    return (Icons.star_rounded, AppTheme.accentSand);
+  }
+
   @override
   Widget build(BuildContext context) {
     final ach = widget.ach;
     final isUnlocked = ach.isUnlocked;
+    final (iconData, achColor) = _getAchievementVisual(ach.id, ach.title);
 
     return AnimatedBuilder(
       animation: _ctrl,
@@ -499,12 +536,12 @@ class _AchievementCardState extends State<_AchievementCard>
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: isUnlocked
-              ? AppTheme.xpHoney.withOpacity(0.06)
+              ? AppTheme.tint(achColor)
               : AppTheme.surfaceCard,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
             color: isUnlocked
-                ? AppTheme.xpHoney.withOpacity(0.3)
+                ? achColor.withOpacity(0.35)
                 : AppTheme.borderSubtle,
           ),
         ),
@@ -516,19 +553,19 @@ class _AchievementCardState extends State<_AchievementCard>
               height: 44,
               decoration: BoxDecoration(
                 color: isUnlocked
-                    ? AppTheme.xpHoney.withOpacity(0.15)
-                    : Colors.grey.withOpacity(0.1),
+                    ? AppTheme.tint(achColor)
+                    : AppTheme.surfaceSubtle,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Center(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
                   child: Icon(
-                    isUnlocked ? Icons.emoji_events : Icons.lock_outline,
-                    key: ValueKey(isUnlocked),
+                    isUnlocked ? iconData : Icons.lock_outline_rounded,
+                    key: ValueKey('${ach.id}_$isUnlocked'),
                     color: isUnlocked
-                        ? AppTheme.xpHoney
-                        : Colors.grey.withOpacity(0.5),
+                        ? achColor
+                        : AppTheme.iconInactive,
                     size: 22,
                   ),
                 ),
@@ -542,19 +579,21 @@ class _AchievementCardState extends State<_AchievementCard>
                   Text(
                     ach.title,
                     style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 13,
-                      color: isUnlocked ? AppTheme.textMain : Colors.grey,
+                      fontFamily: AppTheme.fontSans,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                      color: isUnlocked ? AppTheme.textPrimary : AppTheme.textSecondary,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     ach.description,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontFamily: AppTheme.fontSans,
+                      fontSize: 12,
                       color: isUnlocked
-                          ? AppTheme.textMuted
-                          : Colors.grey.withOpacity(0.6),
+                          ? AppTheme.textSecondary
+                          : AppTheme.iconInactive,
                     ),
                   ),
                 ],
@@ -563,11 +602,11 @@ class _AchievementCardState extends State<_AchievementCard>
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
               child: Icon(
-                isUnlocked ? Icons.verified : Icons.lock_outline,
+                isUnlocked ? Icons.verified_rounded : Icons.lock_rounded,
                 key: ValueKey(isUnlocked),
                 color: isUnlocked
-                    ? AppTheme.healthGreen
-                    : Colors.grey.withOpacity(0.4),
+                    ? achColor
+                    : AppTheme.iconInactive,
                 size: 20,
               ),
             ),

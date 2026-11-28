@@ -29,9 +29,7 @@ class NotificationService {
         iOS: iosSettings,
       );
 
-      await _notificationsPlugin.initialize(
-        settings: initSettings,
-      );
+      await _notificationsPlugin.initialize(initSettings);
 
       // Solicitar permisos en Android 13+
       final androidPlatform = _notificationsPlugin.resolvePlatformSpecificImplementation<
@@ -97,12 +95,7 @@ class NotificationService {
         iOS: iosDetails,
       );
 
-      await _notificationsPlugin.show(
-        id: id,
-        title: title,
-        body: body,
-        notificationDetails: details,
-      );
+      await _notificationsPlugin.show(id, title, body, details);
     } catch (_) {}
   }
 }

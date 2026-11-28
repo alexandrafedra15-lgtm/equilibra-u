@@ -279,11 +279,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // Canvas LMS Quick Connect
                   BounceTap(
-                    onTap: () {
-                      showDialog(
+                    onTap: () async {
+                      await showDialog(
                         context: context,
                         builder: (_) => CanvasConnectDialog(appState: widget.appState),
                       );
+                      if (widget.appState.canvasService.isConnected && mounted) {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(
+                            builder: (_) => MainScaffold(appState: widget.appState),
+                          ),
+                        );
+                      }
                     },
                     child: Container(
                       height: 44,

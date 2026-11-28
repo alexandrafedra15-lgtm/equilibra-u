@@ -172,7 +172,7 @@ class _CanvasConnectDialogState extends State<CanvasConnectDialog> {
                 controller: _domainController,
                 enabled: !_isLoading,
                 decoration: InputDecoration(
-                  hintText: 'canvas.instructure.com o URL universitaria',
+                  hintText: 'https://tuinstitucion.instructure.com',
                   prefixIcon: const Icon(Icons.link_rounded, size: 20, color: AppTheme.textSecondary),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   filled: true,
@@ -192,7 +192,7 @@ class _CanvasConnectDialogState extends State<CanvasConnectDialog> {
               ),
               const SizedBox(height: 4),
               Text(
-                'En Canvas: Perfil > Configuraciones > Nuevo token de acceso',
+                'Perfil de Canvas > Configuración > Nuevo token de acceso.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: AppTheme.textSecondary,
                   fontSize: 11,
@@ -261,7 +261,7 @@ class _CanvasConnectDialogState extends State<CanvasConnectDialog> {
               ),
               const SizedBox(height: 8),
               AppButton.text(
-                text: 'Probar con datos demo',
+                text: 'Usar datos demo',
                 height: 40,
                 onTap: _isLoading ? null : _connectDemo,
               ),

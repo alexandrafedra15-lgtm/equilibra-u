@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/widgets/shine.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../tasks/models/task_model.dart';
 import '../../pomodoro/presentation/pomodoro_screen.dart';
@@ -377,113 +378,117 @@ class _TodayHeroCard extends StatelessWidget {
     final overallProgress = ((waterRatio + sleepRatio + exerciseRatio) / 3.0).clamp(0.0, 1.0);
     final percent = (overallProgress * 100).round();
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppTheme.primary, AppTheme.primaryDark],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+    return Shine(
+      period: const Duration(seconds: 5),
+      intensity: 0.20,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [AppTheme.primary, AppTheme.primaryDark],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.primaryDark.withOpacity(0.20),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.primaryDark.withOpacity(0.20),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Balance del día',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Balance del día',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${metrics.healthStreakDays} días en racha activa',
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontSans,
-                        fontSize: 13,
-                        color: Color(0xCCFFFFFF),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${metrics.healthStreakDays} días en racha activa',
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontSans,
+                          fontSize: 13,
+                          color: Color(0xCCFFFFFF),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              // Anillo de progreso del día
-              SizedBox(
-                width: 68,
-                height: 68,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    CustomPaint(
-                      size: const Size(68, 68),
-                      painter: _DayRingPainter(
-                        progress: overallProgress,
-                        trackColor: Colors.white.withOpacity(0.18),
-                        progressColor: AppTheme.leaf,
+                // Anillo de progreso del día
+                SizedBox(
+                  width: 68,
+                  height: 68,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      CustomPaint(
+                        size: const Size(68, 68),
+                        painter: _DayRingPainter(
+                          progress: overallProgress,
+                          trackColor: Colors.white.withOpacity(0.18),
+                          progressColor: AppTheme.leaf,
+                        ),
                       ),
-                    ),
-                    Text(
-                      '$percent%',
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontSerif,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.white,
+                      Text(
+                        '$percent%',
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontSerif,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
 
-          const SizedBox(height: 20),
-          Divider(color: Colors.white.withOpacity(0.12), height: 1),
-          const SizedBox(height: 16),
+            const SizedBox(height: 20),
+            Divider(color: Colors.white.withOpacity(0.12), height: 1),
+            const SizedBox(height: 16),
 
-          // 3 Métricas en fila sin cajas ni bordes
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildMetricItem(
-                icon: Icons.water_drop_rounded,
-                iconColor: const Color(0xFF67D8E6),
-                value: '${metrics.waterGlassesCurrent}/${metrics.waterGlassesTarget}',
-                label: 'Agua',
-                onTap: () => appState.addWaterGlass(),
-              ),
-              _buildMetricItem(
-                icon: Icons.nights_stay_rounded,
-                iconColor: const Color(0xFFB4A8F8),
-                value: '${metrics.sleepHoursLastNight}h',
-                label: 'Sueño',
-                onTap: null,
-              ),
-              _buildMetricItem(
-                icon: Icons.directions_run_rounded,
-                iconColor: const Color(0xFFFFA892),
-                value: '${metrics.exerciseMinutesCurrent}m',
-                label: 'Cuerpo',
-                onTap: () => appState.logExercise(15),
-              ),
-            ],
-          ),
-        ],
+            // 3 Métricas en fila sin cajas ni bordes
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildMetricItem(
+                  icon: Icons.water_drop_rounded,
+                  iconColor: const Color(0xFF67D8E6),
+                  value: '${metrics.waterGlassesCurrent}/${metrics.waterGlassesTarget}',
+                  label: 'Agua',
+                  onTap: () => appState.addWaterGlass(),
+                ),
+                _buildMetricItem(
+                  icon: Icons.nights_stay_rounded,
+                  iconColor: const Color(0xFFB4A8F8),
+                  value: '${metrics.sleepHoursLastNight}h',
+                  label: 'Sueño',
+                  onTap: null,
+                ),
+                _buildMetricItem(
+                  icon: Icons.directions_run_rounded,
+                  iconColor: const Color(0xFFFFA892),
+                  value: '${metrics.exerciseMinutesCurrent}m',
+                  label: 'Cuerpo',
+                  onTap: () => appState.logExercise(15),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

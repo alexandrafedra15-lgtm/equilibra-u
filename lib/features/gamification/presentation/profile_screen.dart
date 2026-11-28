@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/shine.dart';
 import '../models/user_stats.dart';
 import 'edit_profile_screen.dart';
 import '../../auth/presentation/login_screen.dart';
@@ -144,11 +145,16 @@ class ProfileScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 10),
-                    AnimatedProgressBar(
-                      value: stats.levelProgress,
-                      color: AppTheme.accentSand,
-                      height: 8,
-                      duration: const Duration(milliseconds: 1200),
+                    Shine(
+                      period: const Duration(milliseconds: 900),
+                      intensity: 0.35,
+                      once: true,
+                      child: AnimatedProgressBar(
+                        value: stats.levelProgress,
+                        color: AppTheme.accentSand,
+                        height: 8,
+                        duration: const Duration(milliseconds: 1200),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -366,19 +372,38 @@ class ProfileScreen extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: isUnlocked ? AppTheme.tint(achColor) : AppTheme.surfaceSubtle,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              isUnlocked ? achIcon : Icons.lock_outline_rounded,
-              color: isUnlocked ? achColor : AppTheme.iconInactive,
-              size: 20,
-            ),
-          ),
+          isUnlocked
+              ? Shine(
+                  period: const Duration(milliseconds: 900),
+                  intensity: 0.35,
+                  once: true,
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppTheme.tint(achColor),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      achIcon,
+                      color: achColor,
+                      size: 20,
+                    ),
+                  ),
+                )
+              : Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: AppTheme.surfaceSubtle,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.lock_outline_rounded,
+                    color: AppTheme.iconInactive,
+                    size: 20,
+                  ),
+                ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

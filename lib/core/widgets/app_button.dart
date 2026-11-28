@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
+import 'shine.dart';
 
 enum AppButtonVariant { primary, secondary, text }
 
@@ -218,6 +219,14 @@ class _AppButtonState extends State<AppButton> with TickerProviderStateMixin {
     if (widget.isDisabled) {
       return Opacity(
         opacity: 0.4,
+        child: button,
+      );
+    }
+
+    if (widget.variant == AppButtonVariant.primary && !widget.isLoading) {
+      button = Shine(
+        period: const Duration(seconds: 4),
+        intensity: 0.22,
         child: button,
       );
     }

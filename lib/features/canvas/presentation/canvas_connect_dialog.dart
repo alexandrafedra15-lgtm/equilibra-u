@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/shine.dart';
 
 class CanvasConnectDialog extends StatefulWidget {
   final AppState appState;
@@ -128,6 +129,12 @@ class _CanvasConnectDialogState extends State<CanvasConnectDialog> {
                 contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               ),
             ),
+            if (_isLoading) ...[
+              const SizedBox(height: 16),
+              const ShimmerSkeleton(width: double.infinity, height: 16),
+              const SizedBox(height: 8),
+              const ShimmerSkeleton(width: 200, height: 14),
+            ],
             const SizedBox(height: 24),
             Row(
               children: [

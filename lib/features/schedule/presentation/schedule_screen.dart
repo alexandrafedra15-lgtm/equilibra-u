@@ -3,12 +3,11 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../models/schedule_block.dart';
 import '../../../core/widgets/animated_widgets.dart';
-import '../../../core/widgets/icon_badge.dart';
 
 class ScheduleScreen extends StatefulWidget {
   final AppState appState;
 
-  const ScheduleScreen({Key? key, required this.appState}) : super(key: key);
+  const ScheduleScreen({super.key, required this.appState});
 
   @override
   State<ScheduleScreen> createState() => _ScheduleScreenState();
@@ -23,6 +22,9 @@ class _ScheduleScreenState extends State<ScheduleScreen>
   @override
   void initState() {
     super.initState();
+    // Start on current weekday (0=Mon … 6=Sun)
+    final w = DateTime.now().weekday - 1;
+    _selectedDayIndex = w.clamp(0, 6);
     _listCtrl = AnimationController(
         vsync: this, duration: const Duration(milliseconds: 400));
     _listCtrl.forward();
@@ -48,12 +50,11 @@ class _ScheduleScreenState extends State<ScheduleScreen>
     return Scaffold(
       backgroundColor: AppTheme.bgSand,
       appBar: AppBar(
-        title: const Text('Horario Semanal'),
+        title: const Text('Horario'),
         actions: [
           IconButton(
             tooltip: 'Añadir clase o bloque',
-            icon:
-                const Icon(Icons.add_circle_outline, color: AppTheme.primary),
+            icon: const Icon(Icons.add_circle_outline_rounded, color: AppTheme.primary),
             onPressed: () => _showAddBlockModal(context),
           ),
         ],
@@ -61,8 +62,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
       floatingActionButton: BounceTap(
         onTap: () => _showAddBlockModal(context),
         child: Container(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           decoration: BoxDecoration(
             color: AppTheme.primary,
             borderRadius: BorderRadius.circular(16),
@@ -76,23 +76,24 @@ class _ScheduleScreenState extends State<ScheduleScreen>
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
-            children: const [
-              Icon(Icons.add, color: Colors.white, size: 20),
-              SizedBox(width: 6),
-              Text('Añadir al Horario',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13)),
+            children: [
+              const Icon(Icons.add, color: Colors.white, size: 20),
+              const SizedBox(width: 6),
+              Text(
+                'Añadir al Horario',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: Colors.white,
+                ),
+              ),
             ],
           ),
         ),
       ),
       body: Column(
         children: [
-          // Days Bar
+          // ── Day selector pills ──────────────────────────────────────
           Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: List.generate(_days.length, (index) {
@@ -107,34 +108,36 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                     duration: const Duration(milliseconds: 250),
                     curve: Curves.easeOut,
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
+                        horizontal: 10, vertical: 8),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? AppTheme.leaf
-                          : AppTheme.surfaceSubtle,
+                          ? AppTheme.tint(AppTheme.leaf)
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
                       children: [
                         Text(
                           _days[index],
-                          style: TextStyle(
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            fontSize: 12,
                             color: isSelected
                                 ? AppTheme.textPrimary
                                 : AppTheme.textSecondary,
-                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                            fontSize: 13,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: 4),
                         AnimatedContainer(
                           duration: const Duration(milliseconds: 300),
-                          width: 6,
-                          height: 6,
+                          width: 5,
+                          height: 5,
                           decoration: BoxDecoration(
                             color: blocksCount > 0
                                 ? (isSelected
-                                    ? AppTheme.textPrimary
+                                    ? AppTheme.primary
                                     : AppTheme.leaf)
                                 : Colors.transparent,
                             shape: BoxShape.circle,
@@ -147,9 +150,8 @@ class _ScheduleScreenState extends State<ScheduleScreen>
               }),
             ),
           ),
-          const Divider(height: 1),
 
-          // Blocks List with animated switcher on day change
+          // ── Schedule blocks ─────────────────────────────────────────
           Expanded(
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 300),
@@ -167,7 +169,10 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                   ? _buildEmptyState(key: ValueKey(_selectedDayIndex))
                   : ListView.builder(
                       key: ValueKey(_selectedDayIndex),
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTheme.screenPaddingHorizontal,
+                        vertical: 12,
+                      ),
                       itemCount: dayBlocks.length,
                       itemBuilder: (context, index) {
                         return FadeSlideIn(
@@ -189,24 +194,22 @@ class _ScheduleScreenState extends State<ScheduleScreen>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const IconBadge(
-            icon: Icons.calendar_today_rounded,
-            color: AppTheme.leaf,
-            size: 64,
-            iconSize: 32,
+          Icon(
+            Icons.calendar_today_rounded,
+            size: 48,
+            color: AppTheme.iconInactive,
           ),
           const SizedBox(height: 14),
-          const Text(
-            'Sin clases programadas este día',
-            style: TextStyle(
-                color: AppTheme.textMuted,
-                fontSize: 15,
-                fontWeight: FontWeight.w600),
+          Text(
+            'Sin clases este día',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: AppTheme.textSecondary,
+            ),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Día libre para avanzar tareas o descansar.',
-            style: TextStyle(color: AppTheme.textMuted, fontSize: 12),
+          Text(
+            'Día libre para avanzar o descansar.',
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 20),
           BounceTap(
@@ -214,19 +217,20 @@ class _ScheduleScreenState extends State<ScheduleScreen>
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
               decoration: BoxDecoration(
-                border: Border.all(color: AppTheme.primary),
+                color: AppTheme.tint(AppTheme.primary),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: const [
-                  Icon(Icons.add, size: 16, color: AppTheme.primary),
-                  SizedBox(width: 6),
-                  Text('Agregar Bloque / Clase',
-                      style: TextStyle(
-                          color: AppTheme.primary,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13)),
+                children: [
+                  const Icon(Icons.add, size: 16, color: AppTheme.primary),
+                  const SizedBox(width: 6),
+                  Text(
+                    'Agregar clase',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: AppTheme.primary,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -246,38 +250,47 @@ class _ScheduleScreenState extends State<ScheduleScreen>
           children: [
             // Time column
             SizedBox(
-              width: 72,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    block.startTime,
-                    style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                        color: AppTheme.textDark),
-                  ),
-                  Text(
-                    block.endTime,
-                    style: const TextStyle(
-                        fontSize: 11, color: AppTheme.textMuted),
-                  ),
-                ],
+              width: 56,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      block.startTime,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        fontSize: 12,
+                        color: AppTheme.textPrimary,
+                      ),
+                    ),
+                    Text(
+                      block.endTime,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-            // Block details card
+            const SizedBox(width: 8),
+            // Block card
             Expanded(
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: AppTheme.surfaceCard,
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                   border: Border(
                     left: BorderSide(color: block.color, width: 4),
-                    top: const BorderSide(color: AppTheme.divider),
-                    right: const BorderSide(color: AppTheme.divider),
-                    bottom: const BorderSide(color: AppTheme.divider),
                   ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.05),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,6 +307,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                           child: Text(
                             block.typeLabel.toUpperCase(),
                             style: TextStyle(
+                              fontFamily: AppTheme.fontSans,
                               fontSize: 9,
                               fontWeight: FontWeight.bold,
                               color: block.color,
@@ -305,8 +319,8 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(),
-                          icon: const Icon(Icons.delete_outline,
-                              size: 18, color: AppTheme.textMuted),
+                          icon: const Icon(Icons.delete_outline_rounded,
+                              size: 18, color: AppTheme.iconInactive),
                           onPressed: () {
                             widget.appState.deleteScheduleBlock(block.id);
                           },
@@ -316,21 +330,19 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                     const SizedBox(height: 6),
                     Text(
                       block.title,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 14),
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                     if (block.location.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Row(
                         children: [
                           const Icon(Icons.location_on_outlined,
-                              size: 13, color: AppTheme.textMuted),
+                              size: 13, color: AppTheme.iconInactive),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               block.location,
-                              style: const TextStyle(
-                                  fontSize: 12, color: AppTheme.textMuted),
+                              style: Theme.of(context).textTheme.bodyMedium,
                             ),
                           ),
                         ],
@@ -357,16 +369,17 @@ class _ScheduleScreenState extends State<ScheduleScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: AppTheme.surfaceCard,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return Padding(
               padding: EdgeInsets.only(
                 bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                left: 20,
-                right: 20,
+                left: AppTheme.screenPaddingHorizontal,
+                right: AppTheme.screenPaddingHorizontal,
                 top: 20,
               ),
               child: SingleChildScrollView(
@@ -374,16 +387,16 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Añadir Bloque al Horario',
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.bold)),
+                    Text(
+                      'Añadir Bloque al Horario',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                     const SizedBox(height: 14),
 
                     // Day picker
-                    const Text('Día:',
-                        style: TextStyle(
-                            fontSize: 12, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 6),
+                    Text('Día',
+                        style: AppTheme.sectionTitleStyle),
+                    const SizedBox(height: 8),
                     SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(
@@ -394,19 +407,19 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                             child: ChoiceChip(
                               label: Text(_days[i]),
                               selected: isSel,
-                              selectedColor:
-                                  AppTheme.primary.withOpacity(0.18),
+                              selectedColor: AppTheme.tint(AppTheme.primary),
                               labelStyle: TextStyle(
                                 color: isSel
                                     ? AppTheme.primary
-                                    : AppTheme.textMuted,
+                                    : AppTheme.textSecondary,
                                 fontWeight: isSel
                                     ? FontWeight.bold
                                     : FontWeight.normal,
                               ),
                               onSelected: (val) {
-                                if (val)
+                                if (val) {
                                   setModalState(() => selectedDay = i);
+                                }
                               },
                             ),
                           );
@@ -437,7 +450,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            value: startTime,
+                            initialValue: startTime,
                             decoration:
                                 const InputDecoration(labelText: 'Inicio'),
                             items: [
@@ -449,15 +462,16 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                                     value: t, child: Text(t)))
                                 .toList(),
                             onChanged: (val) {
-                              if (val != null)
+                              if (val != null) {
                                 setModalState(() => startTime = val);
+                              }
                             },
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            value: endTime,
+                            initialValue: endTime,
                             decoration:
                                 const InputDecoration(labelText: 'Fin'),
                             items: [
@@ -469,8 +483,9 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                                     value: t, child: Text(t)))
                                 .toList(),
                             onChanged: (val) {
-                              if (val != null)
+                              if (val != null) {
                                 setModalState(() => endTime = val);
+                              }
                             },
                           ),
                         ),
@@ -479,7 +494,7 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                     const SizedBox(height: 14),
 
                     DropdownButtonFormField<ScheduleType>(
-                      value: selectedType,
+                      initialValue: selectedType,
                       decoration:
                           const InputDecoration(labelText: 'Tipo de bloque'),
                       items: const [
@@ -497,8 +512,9 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                             child: Text('Almuerzo / Descanso')),
                       ],
                       onChanged: (val) {
-                        if (val != null)
+                        if (val != null) {
                           setModalState(() => selectedType = val);
+                        }
                       },
                     ),
 
@@ -508,12 +524,15 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                       onTap: () {
                         if (titleController.text.trim().isNotEmpty) {
                           Color blockColor = AppTheme.primary;
-                          if (selectedType == ScheduleType.estudio)
+                          if (selectedType == ScheduleType.estudio) {
                             blockColor = AppTheme.primaryDark;
-                          if (selectedType == ScheduleType.ejercicio)
-                            blockColor = AppTheme.exerciseAmber;
-                          if (selectedType == ScheduleType.descanso)
-                            blockColor = AppTheme.healthGreen;
+                          }
+                          if (selectedType == ScheduleType.ejercicio) {
+                            blockColor = AppTheme.movement;
+                          }
+                          if (selectedType == ScheduleType.descanso) {
+                            blockColor = AppTheme.leaf;
+                          }
 
                           widget.appState.addScheduleBlock(
                             ScheduleBlock(
@@ -541,12 +560,11 @@ class _ScheduleScreenState extends State<ScheduleScreen>
                           borderRadius: BorderRadius.circular(12),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
+                        child: Text(
                           'Guardar Bloque (+25 XP)',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15),
+                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),

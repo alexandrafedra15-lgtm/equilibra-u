@@ -7,6 +7,18 @@ import '../../../core/widgets/shine.dart';
 import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../tasks/models/task_model.dart';
 import '../../pomodoro/presentation/pomodoro_screen.dart';
+import '../../../core/copy/phrases.dart';
+
+PageRoute _smoothRoute(Widget page) => PageRouteBuilder(
+      pageBuilder: (_, anim, __) => page,
+      transitionsBuilder: (_, anim, __, child) => SlideTransition(
+        position: Tween<Offset>(
+                begin: const Offset(1, 0), end: Offset.zero)
+            .animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic)),
+        child: child,
+      ),
+      transitionDuration: const Duration(milliseconds: 300),
+    );
 
 class HomeScreen extends StatefulWidget {
   final AppState appState;
@@ -113,12 +125,36 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       _smoothRoute(PomodoroScreen(appState: appState)),
                     ),
                     child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: AppTheme.cardDecoration,
-                      child: const Icon(
-                        Icons.timer_outlined,
-                        color: AppTheme.primary,
-                        size: 20,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceCard,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: AppTheme.borderSubtle,
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.timer_outlined,
+                            color: AppTheme.tomato,
+                            size: 15,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Foco',
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: AppTheme.textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12,
+                                ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -289,11 +325,19 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       child: _TodayHeroCard(appState: appState),
                     ),
 
+                    const SizedBox(height: 14),
+
+                    // ── Tarjeta de Foco hacia Pomodoro ──────────────────────
+                    FadeSlideIn(
+                      index: 4,
+                      child: _FocusPomodoroCard(appState: appState),
+                    ),
+
                     const SizedBox(height: AppTheme.sectionSpacing),
 
                     // ── Sección Lo que viene ─────────────────────────────────
                     FadeSlideIn(
-                      index: 4,
+                      index: 5,
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -314,7 +358,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
                     if (urgentTasks.isEmpty)
                       FadeSlideIn(
-                        index: 5,
+                        index: 6,
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 20),
                           width: double.infinity,
@@ -332,7 +376,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                       )
                     else
                       ...urgentTasks.asMap().entries.map((e) => FadeSlideIn(
-                            index: 5 + e.key,
+                            index: 6 + e.key,
                             child: _AnimatedTaskRow(
                               task: e.value,
                               onToggle: () => appState.toggleTaskStatus(e.value),
@@ -571,6 +615,108 @@ class _TodayHeroCard extends StatelessWidget {
     return BounceTap(
       onTap: onTap,
       child: content,
+    );
+  }
+}
+
+// ─── Tarjeta de Foco hacia Pomodoro ─────────────────────────────────────────
+class _FocusPomodoroCard extends StatelessWidget {
+  final AppState appState;
+
+  const _FocusPomodoroCard({required this.appState});
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    TaskModel? targetTask;
+
+    final pendingTasks = appState.tasks.where((t) {
+      if (t.isHidden || t.status == TaskStatus.completada) return false;
+      final diff = t.dueDate.difference(now);
+      return !diff.isNegative && diff.inDays <= 7;
+    }).toList();
+
+    if (pendingTasks.isNotEmpty) {
+      pendingTasks.sort((a, b) => a.dueDate.compareTo(b.dueDate));
+      targetTask = pendingTasks.first;
+    }
+
+    final String phrase;
+    if (targetTask != null) {
+      final days = targetTask.dueDate.difference(now).inDays;
+      final daysText = days == 0
+          ? 'hoy'
+          : (days == 1 ? 'en 1 día' : 'en $days días');
+      phrase = '${targetTask.displayTitle} vence $daysText. ¿Hacemos 25 minutos?';
+    } else {
+      phrase = AppPhrases.focusSuggestion();
+    }
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppTheme.tomato,
+        borderRadius: BorderRadius.circular(AppTheme.cardRadius),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CustomPaint(
+                size: const Size(32, 32),
+                painter: const TomatoPainter(isBreak: false),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  phrase,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontSans,
+                    fontSize: 14,
+                    height: 1.35,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          BounceTap(
+            onTap: () {
+              Navigator.of(context).push(
+                _smoothRoute(
+                  PomodoroScreen(
+                    appState: appState,
+                    initialTask: targetTask?.displayTitle,
+                  ),
+                ),
+              );
+            },
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'Empezar 25 min',
+                style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  color: AppTheme.tomato,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -12,8 +12,9 @@ enum PomodoroMode { focus, shortBreak, longBreak }
 
 class PomodoroScreen extends StatefulWidget {
   final AppState appState;
+  final String? initialTask;
 
-  const PomodoroScreen({super.key, required this.appState});
+  const PomodoroScreen({super.key, required this.appState, this.initialTask});
 
   @override
   State<PomodoroScreen> createState() => _PomodoroScreenState();
@@ -70,6 +71,9 @@ class _PomodoroScreenState extends State<PomodoroScreen>
     _breatheAnim = Tween<double>(begin: 1.0, end: 1.04).animate(
       CurvedAnimation(parent: _breatheCtrl, curve: Curves.easeInOut),
     );
+    if (widget.initialTask != null && widget.initialTask!.trim().isNotEmpty) {
+      _selectedCourse = widget.initialTask!.trim();
+    }
   }
 
   @override
@@ -314,20 +318,28 @@ class _PomodoroScreenState extends State<PomodoroScreen>
                                       color: Colors.white,
                                       fontSize: 14,
                                     ),
-                                    items: const [
-                                      DropdownMenuItem(
+                                    items: [
+                                      if (_selectedCourse != 'General' &&
+                                          _selectedCourse != 'CS-201' &&
+                                          _selectedCourse != 'MAT-301' &&
+                                          _selectedCourse != 'FIS-102')
+                                        DropdownMenuItem(
+                                          value: _selectedCourse,
+                                          child: Text(_selectedCourse),
+                                        ),
+                                      const DropdownMenuItem(
                                         value: 'General',
                                         child: Text('General / Tareas'),
                                       ),
-                                      DropdownMenuItem(
+                                      const DropdownMenuItem(
                                         value: 'CS-201',
                                         child: Text('CS-201: Algoritmos'),
                                       ),
-                                      DropdownMenuItem(
+                                      const DropdownMenuItem(
                                         value: 'MAT-301',
                                         child: Text('MAT-301: Cálculo'),
                                       ),
-                                      DropdownMenuItem(
+                                      const DropdownMenuItem(
                                         value: 'FIS-102',
                                         child: Text('FIS-102: Física'),
                                       ),
@@ -394,7 +406,7 @@ class _PomodoroScreenState extends State<PomodoroScreen>
                                       },
                                       child: CustomPaint(
                                         size: const Size(54, 54),
-                                        painter: _TomatoPainter(
+                                        painter: TomatoPainter(
                                           isBreak: _mode != PomodoroMode.focus,
                                         ),
                                       ),
@@ -597,10 +609,10 @@ class _PomodoroScreenState extends State<PomodoroScreen>
   }
 }
 
-class _TomatoPainter extends CustomPainter {
+class TomatoPainter extends CustomPainter {
   final bool isBreak;
 
-  const _TomatoPainter({required this.isBreak});
+  const TomatoPainter({required this.isBreak});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -709,6 +721,6 @@ class _TomatoPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TomatoPainter oldDelegate) =>
+  bool shouldRepaint(TomatoPainter oldDelegate) =>
       oldDelegate.isBreak != isBreak;
 }

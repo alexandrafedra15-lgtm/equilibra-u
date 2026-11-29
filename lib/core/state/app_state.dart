@@ -105,7 +105,17 @@ class AppState extends ChangeNotifier {
       if (!isValid) {
         return false;
       }
-      currentUser = savedUser;
+
+      // Si el hash guardado era del formato antiguo (sin salt aleatorio propio),
+      // regenerarlo con salt aleatorio nuevo (Random.secure, 16 bytes) y actualizar el almacenamiento.
+      if (!savedUser.passwordHash.contains(':')) {
+        final newHash = SecurityUtils.hashPassword(plainPass);
+        currentUser = savedUser.copyWith(passwordHash: newHash);
+        await storage.saveAuthUser(currentUser!);
+      } else {
+        currentUser = savedUser;
+      }
+
       userStats.studentName = savedUser.studentName;
       userStats.university = savedUser.university;
       notifyListeners();

@@ -95,9 +95,35 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
       backgroundColor: AppTheme.bgSand,
       body: Stack(
         children: [
-          CustomScrollView(
-            physics: const BouncingScrollPhysics(),
-            slivers: [
+          RefreshIndicator(
+            onRefresh: () async {
+              if (appState.canvasService.isConnected) {
+                try {
+                  await appState.syncCanvasData();
+                } catch (e) {
+                  if (context.mounted) {
+                    final isAuth = e.toString().toLowerCase().contains('token') ||
+                        e.toString().toLowerCase().contains('401') ||
+                        e.toString().toLowerCase().contains('unauthorized');
+                    final msg = isAuth
+                        ? 'Token de Canvas expirado. Reconecta tu cuenta.'
+                        : 'No se pudo sincronizar Canvas. Revisa tu conexión.';
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(msg),
+                        duration: const Duration(seconds: 4),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                }
+              }
+            },
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
               SliverAppBar(
                 pinned: true,
                 expandedHeight: 140,
@@ -389,6 +415,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
               ),
             ],
           ),
+        ),
 
           // ── XP Toasts flotantes ──────────────────────────────────────────
           if (_xpToasts.isNotEmpty)

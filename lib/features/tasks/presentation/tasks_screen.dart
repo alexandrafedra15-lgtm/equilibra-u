@@ -17,17 +17,69 @@ class TasksScreen extends StatefulWidget {
   State<TasksScreen> createState() => _TasksScreenState();
 }
 
-class _TasksScreenState extends State<TasksScreen> {
+class _TasksScreenState extends State<TasksScreen>
+    with SingleTickerProviderStateMixin {
   String _selectedFilter = 'Todas';
   final Set<String> _completingTaskIds = {};
   Timer? _undoTimer;
   TaskModel? _lastCompletedTask;
   bool _showUndoBar = false;
 
+  late final AnimationController _syncSpinController;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncSpinController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+  }
+
   @override
   void dispose() {
+    _syncSpinController.dispose();
     _undoTimer?.cancel();
     super.dispose();
+  }
+
+  String _formatTimeAgo(DateTime? time) {
+    if (time == null) return 'No sincronizado';
+    final diff = DateTime.now().difference(time);
+    if (diff.inSeconds < 60) return 'Actualizado hace un momento';
+    if (diff.inMinutes < 60) return 'Actualizado hace ${diff.inMinutes} min';
+    if (diff.inHours < 24) return 'Actualizado hace ${diff.inHours} h';
+    return 'Actualizado hace ${diff.inDays} d';
+  }
+
+  Future<void> _performSync() async {
+    if (!widget.appState.canvasService.isConnected) {
+      showDialog(
+        context: context,
+        builder: (context) => CanvasConnectDialog(appState: widget.appState),
+      );
+      return;
+    }
+
+    try {
+      await widget.appState.syncCanvasData();
+    } catch (e) {
+      if (mounted) {
+        final isAuth = e.toString().toLowerCase().contains('token') ||
+            e.toString().toLowerCase().contains('401') ||
+            e.toString().toLowerCase().contains('unauthorized');
+        final msg = isAuth
+            ? 'Token de Canvas expirado. Reconecta tu cuenta.'
+            : 'No se pudo sincronizar Canvas. Revisa tu conexión.';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(msg),
+            duration: const Duration(seconds: 4),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
   }
 
   void _completeTask(TaskModel task) {
@@ -92,31 +144,55 @@ class _TasksScreenState extends State<TasksScreen> {
           filteredTasks.where((t) => t.status == TaskStatus.completada).toList();
     }
 
+    final isSyncing = widget.appState.isSyncingCanvas;
+    if (isSyncing) {
+      if (!_syncSpinController.isAnimating) {
+        _syncSpinController.repeat();
+      }
+    } else {
+      if (_syncSpinController.isAnimating) {
+        _syncSpinController.stop();
+        _syncSpinController.reset();
+      }
+    }
+
     return Scaffold(
       backgroundColor: AppTheme.bgSand,
       appBar: AppBar(
-        title: const Text('Entregas y Tareas'),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Entregas y Tareas'),
+            if (widget.appState.canvasService.isConnected)
+              Text(
+                _formatTimeAgo(widget.appState.lastCanvasSync),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppTheme.textSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.normal,
+                    ),
+              ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Sincronizar Canvas',
-            icon: widget.appState.isSyncingCanvas
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+            icon: isSyncing
+                ? RotationTransition(
+                    turns: _syncSpinController,
+                    child: const Icon(
+                      Icons.sync_rounded,
+                      color: AppTheme.primary,
+                      size: 20,
+                    ),
                   )
-                : const Icon(Icons.sync_rounded, color: AppTheme.primary, size: 22),
-            onPressed: () {
-              if (widget.appState.canvasService.isConnected) {
-                widget.appState.syncCanvasData();
-              } else {
-                showDialog(
-                  context: context,
-                  builder: (context) =>
-                      CanvasConnectDialog(appState: widget.appState),
-                );
-              }
-            },
+                : const Icon(
+                    Icons.sync_rounded,
+                    color: AppTheme.primary,
+                    size: 20,
+                  ),
+            onPressed: () => _performSync(),
           ),
         ],
       ),
@@ -160,7 +236,7 @@ class _TasksScreenState extends State<TasksScreen> {
                 child: RefreshIndicator(
                   onRefresh: () async {
                     if (widget.appState.canvasService.isConnected) {
-                      await widget.appState.syncCanvasData();
+                      await _performSync();
                     }
                   },
                   child: filteredTasks.isEmpty

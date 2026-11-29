@@ -16,7 +16,7 @@ class MainScaffold extends StatefulWidget {
   State<MainScaffold> createState() => _MainScaffoldState();
 }
 
-class _MainScaffoldState extends State<MainScaffold> {
+class _MainScaffoldState extends State<MainScaffold> with WidgetsBindingObserver {
   int _currentIndex = 0;
   bool _tabVisible = true;
   late final List<Widget> _screens;
@@ -32,6 +32,7 @@ class _MainScaffoldState extends State<MainScaffold> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _screens = [
       HomeScreen(appState: widget.appState),
       TasksScreen(appState: widget.appState),
@@ -39,6 +40,25 @@ class _MainScaffoldState extends State<MainScaffold> {
       HealthScreen(appState: widget.appState),
       ProfileScreen(appState: widget.appState),
     ];
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      final appState = widget.appState;
+      if (appState.canvasService.isConnected && !appState.isSyncingCanvas) {
+        final last = appState.lastCanvasSync;
+        if (last == null || DateTime.now().difference(last).inMinutes >= 15) {
+          appState.syncCanvasData(background: true);
+        }
+      }
+    }
   }
 
   @override

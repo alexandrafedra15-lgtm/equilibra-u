@@ -47,7 +47,7 @@ class ProfileScreen extends StatelessWidget {
           children: [
             // ── Header: avatar + nombre + carrera en fila ──────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 0),
+              index: 0,
               child: Row(
                 children: [
                   Container(
@@ -128,7 +128,7 @@ class ProfileScreen extends StatelessWidget {
             Text('PROGRESO', style: AppTheme.sectionTitleStyle),
             const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 80),
+              index: 1,
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: AppTheme.cardDecoration,
@@ -181,7 +181,7 @@ class ProfileScreen extends StatelessWidget {
             Text('RACHAS', style: AppTheme.sectionTitleStyle),
             const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 160),
+              index: 2,
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: AppTheme.cardDecoration,
@@ -233,7 +233,7 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 240),
+              index: 3,
               child: Container(
                 padding: const EdgeInsets.all(16),
                 decoration: AppTheme.cardDecoration,
@@ -253,7 +253,7 @@ class ProfileScreen extends StatelessWidget {
               Text('INTEGRACIÓN INSTITUCIONAL', style: AppTheme.sectionTitleStyle),
               const SizedBox(height: 12),
               FadeSlideIn(
-                delay: const Duration(milliseconds: 280),
+                index: 4,
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: AppTheme.cardDecoration,
@@ -309,7 +309,7 @@ class ProfileScreen extends StatelessWidget {
 
             // ── Exportar ficha ────────────────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 300),
+              index: 5,
               child: BounceTap(
                 onTap: () => _showExportDialog(context),
                 child: Container(
@@ -339,7 +339,7 @@ class ProfileScreen extends StatelessWidget {
 
             // ── Cerrar sesión ─────────────────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 340),
+              index: 6,
               child: BounceTap(
                 onTap: () async {
                   await appState.logout();

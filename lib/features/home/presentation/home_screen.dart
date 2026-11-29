@@ -404,7 +404,6 @@ class _TodayHeroCard extends StatelessWidget {
         ? (metrics.exerciseMinutesCurrent / metrics.exerciseMinutesTarget).clamp(0.0, 1.0)
         : 0.0;
     final overallProgress = ((waterRatio + sleepRatio + exerciseRatio) / 3.0).clamp(0.0, 1.0);
-    final percent = (overallProgress * 100).round();
 
     return Shine(
       period: const Duration(seconds: 5),
@@ -458,27 +457,36 @@ class _TodayHeroCard extends StatelessWidget {
                 SizedBox(
                   width: 68,
                   height: 68,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      CustomPaint(
-                        size: const Size(68, 68),
-                        painter: _DayRingPainter(
-                          progress: overallProgress,
-                          trackColor: Colors.white.withOpacity(0.18),
-                          progressColor: AppTheme.leaf,
-                        ),
-                      ),
-                      Text(
-                        '$percent%',
-                        style: const TextStyle(
-                          fontFamily: AppTheme.fontSerif,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0.0, end: overallProgress),
+                    duration: const Duration(milliseconds: 700),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, animatedProgress, _) {
+                      final animatedPercent = (animatedProgress * 100).round();
+                      return Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          CustomPaint(
+                            size: const Size(68, 68),
+                            painter: _DayRingPainter(
+                              progress: animatedProgress,
+                              trackColor: Colors.white.withOpacity(0.18),
+                              progressColor: AppTheme.leaf,
+                            ),
+                          ),
+                          Text(
+                            '$animatedPercent%',
+                            style: const TextStyle(
+                              fontFamily: AppTheme.fontSerif,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: Colors.white,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ],

@@ -285,13 +285,14 @@ class _AnimatedCounterState extends State<AnimatedCounter>
   @override
   void initState() {
     super.initState();
-    _oldValue = widget.value;
+    _oldValue = 0;
     _ctrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 600));
+        vsync: this, duration: const Duration(milliseconds: 700));
     _anim = Tween<double>(
-      begin: widget.value.toDouble(),
+      begin: 0.0,
       end: widget.value.toDouble(),
     ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+    _ctrl.forward();
   }
 
   @override
@@ -317,12 +318,109 @@ class _AnimatedCounterState extends State<AnimatedCounter>
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+      return Text(widget.value.toString(), style: widget.style);
+    }
     return AnimatedBuilder(
       animation: _anim,
       builder: (_, __) =>
           Text(_anim.value.toInt().toString(), style: widget.style),
     );
   }
+}
+
+/// Check animado con trazo progresivo y relleno suave
+class AnimatedCheckmark extends StatelessWidget {
+  final bool isDone;
+  final Color color;
+  final double size;
+
+  const AnimatedCheckmark({
+    super.key,
+    required this.isDone,
+    required this.color,
+    this.size = 22,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+      return Icon(
+        isDone ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+        color: isDone ? color : AppTheme.iconInactive,
+        size: size,
+      );
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0.0, end: isDone ? 1.0 : 0.0),
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      builder: (context, progress, _) {
+        return CustomPaint(
+          size: Size(size, size),
+          painter: _CheckPainter(progress: progress, color: color),
+        );
+      },
+    );
+  }
+}
+
+class _CheckPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  _CheckPainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 1.5;
+
+    final circlePaint = Paint()
+      ..color = progress > 0 ? color : AppTheme.iconInactive
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0;
+
+    if (progress > 0) {
+      final fillPaint = Paint()
+        ..color = color.withOpacity(0.12 * progress)
+        ..style = PaintingStyle.fill;
+      canvas.drawCircle(center, radius, fillPaint);
+    }
+    canvas.drawCircle(center, radius, circlePaint);
+
+    if (progress > 0) {
+      final checkPaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+
+      final p1 = Offset(size.width * 0.28, size.height * 0.52);
+      final p2 = Offset(size.width * 0.44, size.height * 0.68);
+      final p3 = Offset(size.width * 0.74, size.height * 0.36);
+
+      final path = Path()..moveTo(p1.dx, p1.dy);
+      if (progress < 0.4) {
+        final t = progress / 0.4;
+        final x = p1.dx + (p2.dx - p1.dx) * t;
+        final y = p1.dy + (p2.dy - p1.dy) * t;
+        path.lineTo(x, y);
+      } else {
+        path.lineTo(p2.dx, p2.dy);
+        final t = (progress - 0.4) / 0.6;
+        final x = p2.dx + (p3.dx - p2.dx) * t;
+        final y = p2.dy + (p3.dy - p2.dy) * t;
+        path.lineTo(x, y);
+      }
+      canvas.drawPath(path, checkPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_CheckPainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
 }
 
 /// Overlay flotante de "+XP ganado" que aparece y se desvanece

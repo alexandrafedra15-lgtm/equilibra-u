@@ -65,7 +65,7 @@ class _HealthScreenState extends State<HealthScreen>
           children: [
             // ── Encabezado simple con racha ─────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 0),
+              index: 0,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -83,12 +83,12 @@ class _HealthScreenState extends State<HealthScreen>
 
             // ── AGUA ─────────────────────────────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 60),
+              index: 1,
               child: Text('AGUA', style: AppTheme.sectionTitleStyle),
             ),
             const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 100),
+              index: 1,
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -211,12 +211,12 @@ class _HealthScreenState extends State<HealthScreen>
 
             // ── SUEÑO ─────────────────────────────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 160),
+              index: 2,
               child: Text('SUEÑO', style: AppTheme.sectionTitleStyle),
             ),
             const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 200),
+              index: 2,
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
@@ -291,12 +291,12 @@ class _HealthScreenState extends State<HealthScreen>
 
             // ── MOVIMIENTO ───────────────────────────────────────────────
             FadeSlideIn(
-              delay: const Duration(milliseconds: 260),
+              index: 3,
               child: Text('MOVIMIENTO', style: AppTheme.sectionTitleStyle),
             ),
             const SizedBox(height: 12),
             FadeSlideIn(
-              delay: const Duration(milliseconds: 300),
+              index: 3,
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(

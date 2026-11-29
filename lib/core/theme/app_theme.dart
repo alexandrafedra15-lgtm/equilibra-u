@@ -23,6 +23,28 @@ class AppTheme {
   static const Color healthSleep   = sleep;
   static const Color healthActive  = movement;
   static const Color canvasBrand   = Color(0xFFC0392B); // Canvas LMS
+  static const Color tomato        = Color(0xFFE5484D); // Rojo tomate vivo
+  static const Color tomatoDark    = Color(0xFFC73539); // Rojo tomate oscuro
+  static const Color sky           = Color(0xFF3B82F6); // Azul cielo
+
+  // ─── Paleta de cursos (hash estable por courseId) ─────────────────────────
+  static const List<Color> coursePalette = [
+    Color(0xFFF26B4E), // coral
+    Color(0xFF1E93A5), // teal
+    Color(0xFF6F5BD0), // lavanda
+    Color(0xFFF2B33D), // arena
+    Color(0xFF3B82F6), // sky
+    Color(0xFF1F6B4E), // primary
+  ];
+
+  /// Devuelve un color estable para un courseId dado.
+  static Color courseColor(String courseId) {
+    int hash = 0;
+    for (final c in courseId.codeUnits) {
+      hash = (hash * 31 + c) & 0x7FFFFFFF;
+    }
+    return coursePalette[hash % coursePalette.length];
+  }
 
   // ─── Superficies & Fondos ────────────────────────────────────────────────
   static const Color bgSand        = Color(0xFFFAF4E8); // Arena suave mate

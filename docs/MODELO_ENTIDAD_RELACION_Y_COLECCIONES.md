@@ -118,11 +118,18 @@ erDiagram
 
 ### 2. Persistencia y APIs
 
-> **Aclaración de Arquitectura:**  
-> La persistencia de datos en Equilibra-U es **completamente local basada en documentos JSON** serializados en almacenamiento clave-valor (`SharedPreferences`). **No se utiliza SQLite ni bases relacionales SQL tradicionales en el cliente.** Cada colección o entidad principal se almacena como una estructura serializada (objeto o lista) bajo una clave específica.
+> **Aclaración de Arquitectura y Seguridad:**  
+> La persistencia de datos en Equilibra-U es **completamente local basada en documentos JSON** serializados en almacenamiento clave-valor (`SharedPreferences`). **No se utiliza SQLite ni bases relacionales SQL tradicionales en el cliente.** Cada colección o entidad principal se almacena como una estructura serializada (objeto o lista) bajo una clave específica.  
+> **Excepción de Seguridad Crítica:** El token de acceso de Canvas **NO se almacena en SharedPreferences**; se almacena de forma aislada y cifrada en el **almacenamiento seguro del sistema (`flutter_secure_storage` con Android KeyStore / EncryptedSharedPreferences)**. Además, el `AndroidManifest.xml` tiene configurado `android:allowBackup="false"` para evitar que el token sea extraído mediante copias de respaldo del sistema operativo.
 
-#### 2.1 Claves de SharedPreferences y Mapeo de Colecciones
+#### 2.1 Claves de Almacenamiento y Mapeo de Colecciones
 
+##### A. Almacenamiento Seguro Cifrado (`flutter_secure_storage` - Android KeyStore)
+| Clave | Tipo | Entidad | Descripción de Seguridad |
+|---|---|---|---|
+| `eq_canvas_token` | String (Cifrado) | `Conexión Canvas` | Token de acceso OAuth/Bearer Canvas. Cifrado con AES/RSA respaldado por hardware en Android KeyStore. Nunca se guarda en texto plano ni en SharedPreferences. |
+
+##### B. Almacenamiento Local en Documentos JSON (`SharedPreferences`)
 | Clave en SharedPreferences | Tipo de Dato | Colección / Entidad Representada | Descripción |
 |---|---|---|---|
 | `eq_auth_user` | String (JSON) | `Usuario` (`AuthUser`) | Datos de sesión, perfil institucional, rol y hash SHA-256 de contraseña. |
@@ -132,7 +139,6 @@ erDiagram
 | `eq_health_metrics` | String (JSON) | `Métricas de Salud` (`HealthMetrics`) | Metas y valores diarios acumulados de agua, sueño y ejercicio. |
 | `eq_health_entries` | String (JSON List) | `Entradas de Hábitos` (`List<HealthEntry>`) | Historial de registros del día (id, tipo, cantidad, XP dado) para permitir deshacer. |
 | `eq_canvas_url` | String | `Conexión Canvas` | URL normalizada del servidor institucional Canvas LMS. |
-| `eq_canvas_token` | String | `Conexión Canvas` | Token de acceso OAuth/Bearer Canvas (almacenado para sincronización). |
 | `eq_canvas_is_demo` | Boolean | `Conexión Canvas` | Bandera de modo demo (activa datos simulados si es true). |
 | `eq_canvas_last_sync` | String (ISO 8601) | `Conexión Canvas` | Marca de tiempo de la última sincronización ejecutada. |
 | `eq_canvas_reminders_enabled` | Boolean | `Preferencias` | Activa/desactiva recordatorios a 1 día y 3 horas antes de vencer entregas Canvas. |
@@ -141,7 +147,7 @@ erDiagram
 | `upad_sound_enabled` | Boolean | `Preferencias` | Interruptor del servicio de audio sintetizado (`AppSound`). |
 
 > **Nota de Seguridad sobre Token Canvas:**  
-> En la documentación del MER y esquemas exportados se expone únicamente la metadata de la conexión (`base_url`, `is_demo_mode`, `last_sync`); **el valor del token de Canvas nunca se expone en diagramas ni modelos de entidad**.
+> En la documentación del MER y esquemas exportados se expone únicamente la metadata de la conexión (`base_url`, `is_demo_mode`, `last_sync`); **el valor del token de Canvas nunca se expone en diagramas ni modelos de entidad ni en logs**.
 
 ---
 

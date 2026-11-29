@@ -91,7 +91,29 @@ class AppState extends ChangeNotifier {
     String? university,
   }) async {
     final trimmedEmail = email.trim().toLowerCase();
-    final hash = SecurityUtils.hashPassword(password.trim());
+    final plainPass = password.trim();
+
+    // Si ya existe un usuario guardado para este email, verificar la contraseña
+    final savedUser = await storage.loadAuthUser();
+    if (savedUser != null &&
+        savedUser.email == trimmedEmail &&
+        savedUser.passwordHash.isNotEmpty) {
+      final isValid = SecurityUtils.verifyPassword(
+        plainPassword: plainPass,
+        hashedPassword: savedUser.passwordHash,
+      );
+      if (!isValid) {
+        return false;
+      }
+      currentUser = savedUser;
+      userStats.studentName = savedUser.studentName;
+      userStats.university = savedUser.university;
+      notifyListeners();
+      return true;
+    }
+
+    // Registro o primer inicio de sesión: genera hash con salt aleatorio
+    final hash = SecurityUtils.hashPassword(plainPass);
 
     final displayName = name?.trim().isNotEmpty == true
         ? name!.trim()

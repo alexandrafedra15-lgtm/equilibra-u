@@ -40,7 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
     await Future.delayed(const Duration(milliseconds: 400));
 
-    await widget.appState.loginWithCredentials(
+    final success = await widget.appState.loginWithCredentials(
       email: _emailController.text,
       password: _passwordController.text,
       name: _isSignUp ? _nameController.text : null,
@@ -48,6 +48,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (mounted) {
       setState(() => _isLoading = false);
+      if (!success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Contraseña incorrecta. Inténtalo de nuevo.'),
+            duration: Duration(seconds: 4),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
           builder: (_) => MainScaffold(appState: widget.appState),

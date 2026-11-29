@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+  <!-- Hoja (cuerpo) -->
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M17,8C8,10 5.9,16.17 3.82,21L5.71,21L6.66,19C7.14,19.22 7.63,19.44 8,19.65C8,19.65 11.14,22 16,22C20.86,22 23,16 23,16C23,16 20,6 17,8Z"/>
+  <!-- Reloj (círculo + manecillas) -->
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M12,2C9.24,2 7,4.24 7,7C7,9.76 9.24,12 12,12C14.76,12 17,9.76 17,7C17,4.24 14.76,2 12,2ZM12.5,7.5L11,7.5L11,4L12.5,4L12.5,7.5ZM12.5,8.5L13.5,9.5L12.5,10.5L11.5,9.5L12.5,8.5Z"/>
+</vector>

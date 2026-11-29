@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -21,7 +22,7 @@ class NotificationService {
 
     try {
       const androidSettings =
-          AndroidInitializationSettings('@mipmap/ic_launcher');
+          AndroidInitializationSettings('@drawable/ic_notification');
       const iosSettings = DarwinInitializationSettings(
         requestAlertPermission: true,
         requestBadgePermission: true,
@@ -96,6 +97,8 @@ class NotificationService {
         channelDescription: 'Alertas de tareas, pausas activas e hidratación estudiantil',
         importance: Importance.high,
         priority: Priority.high,
+        icon: '@drawable/ic_notification',
+        color: Color(0xFF1E6B4E),
       );
 
       const iosDetails = DarwinNotificationDetails();
@@ -132,6 +135,8 @@ class NotificationService {
           'Alertas de tareas, pausas activas e hidratación estudiantil',
       importance: Importance.high,
       priority: Priority.high,
+      icon: '@drawable/ic_notification',
+      color: Color(0xFF1E6B4E),
     );
     const details = NotificationDetails(
       android: androidDetails,

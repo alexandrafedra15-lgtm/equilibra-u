@@ -12,6 +12,7 @@ class TaskModel {
   final bool isFromCanvas;
   final String? canvasUrl;
   final int xpReward;
+  final bool isHidden;
 
   TaskModel({
     required this.id,
@@ -24,6 +25,7 @@ class TaskModel {
     this.isFromCanvas = false,
     this.canvasUrl,
     this.xpReward = 50,
+    this.isHidden = false,
   });
 
   bool get isOverdue =>
@@ -50,6 +52,34 @@ class TaskModel {
   String get displayCourseName => cleanCourseName(courseName);
   String get displayTitle => cleanTaskTitle(title);
 
+  TaskModel copyWith({
+    String? id,
+    String? title,
+    String? description,
+    String? courseName,
+    DateTime? dueDate,
+    TaskPriority? priority,
+    TaskStatus? status,
+    bool? isFromCanvas,
+    String? canvasUrl,
+    int? xpReward,
+    bool? isHidden,
+  }) {
+    return TaskModel(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      courseName: courseName ?? this.courseName,
+      dueDate: dueDate ?? this.dueDate,
+      priority: priority ?? this.priority,
+      status: status ?? this.status,
+      isFromCanvas: isFromCanvas ?? this.isFromCanvas,
+      canvasUrl: canvasUrl ?? this.canvasUrl,
+      xpReward: xpReward ?? this.xpReward,
+      isHidden: isHidden ?? this.isHidden,
+    );
+  }
+
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -62,6 +92,7 @@ class TaskModel {
       'isFromCanvas': isFromCanvas,
       'canvasUrl': canvasUrl,
       'xpReward': xpReward,
+      'isHidden': isHidden,
     };
   }
 
@@ -77,6 +108,7 @@ class TaskModel {
       isFromCanvas: json['isFromCanvas'] as bool? ?? false,
       canvasUrl: json['canvasUrl'] as String?,
       xpReward: json['xpReward'] as int? ?? 50,
+      isHidden: json['isHidden'] as bool? ?? false,
     );
   }
 }

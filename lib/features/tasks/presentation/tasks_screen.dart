@@ -79,7 +79,8 @@ class _TasksScreenState extends State<TasksScreen> {
 
   @override
   Widget build(BuildContext context) {
-    List<TaskModel> filteredTasks = widget.appState.tasks;
+    List<TaskModel> filteredTasks =
+        widget.appState.tasks.where((t) => !t.isHidden).toList();
 
     if (_selectedFilter == 'Pendientes') {
       filteredTasks =
@@ -398,7 +399,13 @@ class _TasksScreenState extends State<TasksScreen> {
                   borderRadius: BorderRadius.circular(AppTheme.cardRadius),
                 ),
                 alignment: Alignment.centerRight,
-                child: const Icon(Icons.delete_sweep_rounded, color: Colors.white, size: 26),
+                child: Icon(
+                  task.isFromCanvas
+                      ? Icons.visibility_off_rounded
+                      : Icons.delete_sweep_rounded,
+                  color: Colors.white,
+                  size: 26,
+                ),
               ),
               onUpdate: (details) {
                 if (details.reached && !details.previousReached) {
@@ -412,8 +419,17 @@ class _TasksScreenState extends State<TasksScreen> {
                   _handleToggle(task);
                   return false;
                 } else {
-                  widget.appState.deleteTask(task.id);
-                  return true;
+                  AppHaptics.light();
+                  final confirmed = await _showDeleteConfirmDialog(context, task);
+                  if (confirmed == true) {
+                    if (task.isFromCanvas) {
+                      widget.appState.hideCanvasTask(task.id);
+                    } else {
+                      widget.appState.deleteTask(task.id);
+                    }
+                    return true;
+                  }
+                  return false;
                 }
               },
               child: BounceTap(
@@ -494,6 +510,111 @@ class _TasksScreenState extends State<TasksScreen> {
                 ),
               ),
             ),
+    );
+  }
+
+  Future<bool?> _showDeleteConfirmDialog(BuildContext context, TaskModel task) {
+    final title = task.isFromCanvas ? '¿Ocultar esta tarea?' : '¿Eliminar esta tarea?';
+    final subtitle = task.isFromCanvas
+        ? 'No volverá a aparecer al sincronizar con Canvas.'
+        : 'Esta acción no se puede deshacer.';
+
+    return showDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: AppTheme.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(dialogContext).textTheme.headlineSmall?.copyWith(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(dialogContext).textTheme.bodyMedium?.copyWith(
+                        fontSize: 13,
+                        color: AppTheme.textSecondary,
+                      ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    // Botón circular rojo: X (cancelar)
+                    BounceTap(
+                      onTap: () {
+                        AppHaptics.light();
+                        Navigator.of(dialogContext).pop(false);
+                      },
+                      child: Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: AppTheme.tomato,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.tomato.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.close_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                    // Botón circular verde: check (confirmar)
+                    BounceTap(
+                      onTap: () {
+                        AppHaptics.medium();
+                        Navigator.of(dialogContext).pop(true);
+                      },
+                      child: Container(
+                        width: 50,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: AppTheme.leaf,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.leaf.withOpacity(0.3),
+                              blurRadius: 8,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.check_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

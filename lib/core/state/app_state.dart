@@ -278,6 +278,9 @@ class AppState extends ChangeNotifier {
         final existingIndex = tasks.indexWhere((t) => t.id == cTask.id);
         if (existingIndex >= 0) {
           final existing = tasks[existingIndex];
+          if (existing.isHidden) {
+            continue;
+          }
           final preservedStatus = existing.status == TaskStatus.completada
               ? TaskStatus.completada
               : cTask.status;
@@ -293,6 +296,7 @@ class AppState extends ChangeNotifier {
             isFromCanvas: true,
             canvasUrl: cTask.canvasUrl,
             xpReward: cTask.xpReward,
+            isHidden: false,
           );
         } else {
           tasks.insert(0, cTask);
@@ -345,10 +349,29 @@ class AppState extends ChangeNotifier {
   }
 
   void deleteTask(String id) {
-    tasks.removeWhere((t) => t.id == id);
-    AppHaptics.light();
-    storage.saveTasks(tasks);
-    notifyListeners();
+    final idx = tasks.indexWhere((t) => t.id == id);
+    if (idx != -1) {
+      if (tasks[idx].isFromCanvas) {
+        tasks[idx] = tasks[idx].copyWith(isHidden: true);
+      } else {
+        tasks.removeAt(idx);
+      }
+      NotificationService().cancelTaskReminder(id);
+      AppHaptics.light();
+      storage.saveTasks(tasks);
+      notifyListeners();
+    }
+  }
+
+  void hideCanvasTask(String id) {
+    final idx = tasks.indexWhere((t) => t.id == id);
+    if (idx != -1) {
+      tasks[idx] = tasks[idx].copyWith(isHidden: true);
+      NotificationService().cancelTaskReminder(id);
+      AppHaptics.light();
+      storage.saveTasks(tasks);
+      notifyListeners();
+    }
   }
 
   void completeTask(TaskModel task) {

@@ -75,7 +75,7 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     final appState = widget.appState;
     final urgentTasks = appState.tasks
-        .where((t) => t.status != TaskStatus.completada)
+        .where((t) => !t.isHidden && t.status != TaskStatus.completada)
         .take(3)
         .toList();
 

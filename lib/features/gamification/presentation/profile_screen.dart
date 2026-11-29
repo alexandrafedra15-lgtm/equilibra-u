@@ -436,56 +436,59 @@ class ProfileScreen extends StatelessWidget {
     final achColor = _achColor(ach.id, ach.title);
     final achIcon = _achIcon(ach.id, ach.title);
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          isUnlocked
-              ? Shine(
-                  period: const Duration(milliseconds: 900),
-                  intensity: 0.35,
-                  once: true,
-                  child: Container(
+    return BounceTap(
+      onTap: () => _showAllAchievements(context),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            isUnlocked
+                ? Shine(
+                    period: const Duration(milliseconds: 900),
+                    intensity: 0.35,
+                    once: true,
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppTheme.tint(achColor),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        achIcon,
+                        color: achColor,
+                        size: 20,
+                      ),
+                    ),
+                  )
+                : Container(
                     width: 40,
                     height: 40,
-                    decoration: BoxDecoration(
-                      color: AppTheme.tint(achColor),
+                    decoration: const BoxDecoration(
+                      color: AppTheme.surfaceSubtle,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      achIcon,
-                      color: achColor,
+                    child: const Icon(
+                      Icons.lock_outline_rounded,
+                      color: AppTheme.iconInactive,
                       size: 20,
                     ),
                   ),
-                )
-              : Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.surfaceSubtle,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(
-                    Icons.lock_outline_rounded,
-                    color: AppTheme.iconInactive,
-                    size: 20,
-                  ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                ach.title,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: isUnlocked ? AppTheme.textPrimary : AppTheme.textSecondary,
+                  fontSize: 13,
                 ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              ach.title,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: isUnlocked ? AppTheme.textPrimary : AppTheme.textSecondary,
-                fontSize: 13,
               ),
             ),
-          ),
-          if (isUnlocked)
-            Icon(Icons.check_circle_rounded,
-                size: 16, color: achColor),
-        ],
+            if (isUnlocked)
+              Icon(Icons.check_circle_rounded,
+                  size: 16, color: achColor),
+          ],
+        ),
       ),
     );
   }
@@ -565,21 +568,23 @@ class ProfileScreen extends StatelessWidget {
                   final isUnlocked = ach.isUnlocked;
                   final achColor = _achColor(ach.id, ach.title);
                   final achIcon = _achIcon(ach.id, ach.title);
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: isUnlocked
-                          ? AppTheme.tint(achColor)
-                          : AppTheme.surfaceCard,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
+                  return BounceTap(
+                    onTap: () {},
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
                         color: isUnlocked
-                            ? achColor.withOpacity(0.3)
-                            : AppTheme.borderSubtle,
+                            ? AppTheme.tint(achColor)
+                            : AppTheme.surfaceCard,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: isUnlocked
+                              ? achColor.withOpacity(0.3)
+                              : AppTheme.borderSubtle,
+                        ),
                       ),
-                    ),
-                    child: Row(
+                      child: Row(
                       children: [
                         Container(
                           width: 44,
@@ -628,7 +633,8 @@ class ProfileScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                  );
+                  ),
+                );
                 },
               ),
             ),

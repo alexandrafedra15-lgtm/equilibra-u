@@ -200,7 +200,7 @@ class BounceTap extends StatefulWidget {
     required this.child,
     this.onTap,
     this.onLongPress,
-    this.scaleFactor = 0.93,
+    this.scaleFactor = 0.97,
     this.enableHaptic = true,
   }) : super(key: key);
 
@@ -218,11 +218,15 @@ class _BounceTapState extends State<BounceTap>
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 120),
-      reverseDuration: const Duration(milliseconds: 200),
+      duration: const Duration(milliseconds: 100),
+      reverseDuration: const Duration(milliseconds: 240),
     );
     _scale = Tween<double>(begin: 1.0, end: widget.scaleFactor).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut),
+      CurvedAnimation(
+        parent: _ctrl,
+        curve: Curves.easeInCubic,
+        reverseCurve: Curves.easeOutBack,
+      ),
     );
   }
 
@@ -234,6 +238,16 @@ class _BounceTapState extends State<BounceTap>
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) {
+      return GestureDetector(
+        onTap: () {
+          if (widget.enableHaptic) AppHaptics.light();
+          widget.onTap?.call();
+        },
+        onLongPress: widget.onLongPress,
+        child: widget.child,
+      );
+    }
     return GestureDetector(
       onTapDown: (_) {
         if (widget.enableHaptic) AppHaptics.light();

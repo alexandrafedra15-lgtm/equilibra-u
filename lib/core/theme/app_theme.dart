@@ -186,6 +186,7 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      splashFactory: InkSparkle.splashFactory,
       fontFamily: fontSans,
       primaryColor: primary,
       scaffoldBackgroundColor: bgSand,
@@ -285,6 +286,7 @@ class AppTheme {
         builders: {
           TargetPlatform.android: _FadeSlidePageTransitionsBuilder(),
           TargetPlatform.iOS: _FadeSlidePageTransitionsBuilder(),
+          TargetPlatform.windows: _FadeSlidePageTransitionsBuilder(),
         },
       ),
     );

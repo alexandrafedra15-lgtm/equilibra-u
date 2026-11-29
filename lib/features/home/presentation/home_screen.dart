@@ -650,15 +650,47 @@ class _AnimatedTaskRowState extends State<_AnimatedTaskRow>
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: AppTheme.cardDecoration,
-      child: Row(
-        children: [
-          GestureDetector(
-            onTap: _handleToggle,
-            child: ScaleTransition(
+    final days = widget.task.daysRemaining;
+    final isDone = widget.task.status == TaskStatus.completada;
+    final Color chipBg;
+    final Color chipFg;
+    final String chipLabel;
+
+    if (isDone) {
+      chipBg = AppTheme.tint(AppTheme.primary);
+      chipFg = AppTheme.primary;
+      chipLabel = 'Listo';
+    } else if (widget.task.isOverdue) {
+      chipBg = AppTheme.tomato;
+      chipFg = Colors.white;
+      chipLabel = 'Vencida';
+    } else if (days <= 0) {
+      chipBg = AppTheme.tomato;
+      chipFg = Colors.white;
+      chipLabel = 'Hoy';
+    } else if (days == 1) {
+      chipBg = AppTheme.tint(AppTheme.tomato);
+      chipFg = AppTheme.tomato;
+      chipLabel = '1d';
+    } else if (days <= 3) {
+      chipBg = AppTheme.tint(AppTheme.accentSand);
+      chipFg = AppTheme.accentSand;
+      chipLabel = '${days}d';
+    } else {
+      chipBg = AppTheme.tint(AppTheme.leaf);
+      chipFg = AppTheme.leaf;
+      chipLabel = '${days}d';
+    }
+
+    return BounceTap(
+      onTap: _handleToggle,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: AppTheme.cardDecoration,
+        child: Row(
+          children: [
+            ScaleTransition(
               scale: _scale,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 250),
@@ -677,92 +709,83 @@ class _AnimatedTaskRowState extends State<_AnimatedTaskRow>
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    if (widget.task.isFromCanvas)
-                      Container(
-                        margin: const EdgeInsets.only(right: 6),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: AppTheme.tint(AppTheme.canvasBrand),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'CANVAS',
-                          style: TextStyle(
-                            fontFamily: AppTheme.fontSans,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: AppTheme.canvasBrand,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (widget.task.isFromCanvas) ...[
+                        Container(
+                          width: 8,
+                          height: 8,
+                          margin: const EdgeInsets.only(right: 6),
+                          decoration: BoxDecoration(
+                            color: AppTheme.courseColor(widget.task.displayCourseName),
+                            shape: BoxShape.circle,
                           ),
                         ),
-                      ),
-                    Expanded(
-                      child: Text(
-                        widget.task.displayCourseName,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontSize: 11,
-                          color: AppTheme.textSecondary,
+                      ],
+                      Expanded(
+                        child: Text(
+                          widget.task.displayCourseName,
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: widget.task.isFromCanvas
+                                ? AppTheme.courseColor(widget.task.displayCourseName)
+                                : AppTheme.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 250),
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontSans,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: widget.task.status == TaskStatus.completada
+                          ? AppTheme.textSecondary
+                          : AppTheme.textPrimary,
+                      decoration:
+                          widget.task.status == TaskStatus.completada
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
                     ),
-                  ],
-                ),
-                const SizedBox(height: 2),
-                AnimatedDefaultTextStyle(
-                  duration: const Duration(milliseconds: 250),
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: widget.task.status == TaskStatus.completada
-                        ? AppTheme.textSecondary
-                        : AppTheme.textPrimary,
-                    decoration:
-                        widget.task.status == TaskStatus.completada
-                            ? TextDecoration.lineThrough
-                            : TextDecoration.none,
+                    child: Text(
+                      widget.task.displayTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  child: Text(
-                    widget.task.displayTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: widget.task.daysRemaining <= 1
-                  ? AppTheme.tint(AppTheme.accentRose)
-                  : AppTheme.surfaceSubtle,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              '${widget.task.daysRemaining}d',
-              style: TextStyle(
-                fontFamily: AppTheme.fontSans,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: widget.task.daysRemaining <= 1
-                    ? AppTheme.accentRose
-                    : AppTheme.textSecondary,
+                ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: chipBg,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                chipLabel,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontSans,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: chipFg,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

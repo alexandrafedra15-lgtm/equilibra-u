@@ -118,6 +118,7 @@ class AnimatedProgressBar extends StatefulWidget {
   final Color? backgroundColor;
   final double height;
   final Duration duration;
+  final Curve curve;
 
   const AnimatedProgressBar({
     Key? key,
@@ -125,7 +126,8 @@ class AnimatedProgressBar extends StatefulWidget {
     required this.color,
     this.backgroundColor,
     this.height = 4.0,
-    this.duration = const Duration(milliseconds: 900),
+    this.duration = const Duration(milliseconds: 700),
+    this.curve = Curves.easeOutCubic,
   }) : super(key: key);
 
   @override
@@ -145,7 +147,7 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar>
       duration: widget.duration,
     );
     _anim = Tween<double>(begin: 0, end: widget.value.clamp(0.0, 1.0)).animate(
-      CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic),
+      CurvedAnimation(parent: _ctrl, curve: widget.curve),
     );
     _ctrl.forward();
   }
@@ -157,7 +159,7 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar>
       _anim = Tween<double>(
         begin: _anim.value,
         end: widget.value.clamp(0.0, 1.0),
-      ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
+      ).animate(CurvedAnimation(parent: _ctrl, curve: widget.curve));
       _ctrl
         ..reset()
         ..forward();

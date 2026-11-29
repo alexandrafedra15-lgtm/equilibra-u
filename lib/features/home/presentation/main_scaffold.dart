@@ -70,61 +70,68 @@ class _MainScaffoldState extends State<MainScaffold> {
               color: AppTheme.bgSand,
               border: Border(top: BorderSide(color: AppTheme.borderSubtle, width: 1)),
             ),
-            child: NavigationBarTheme(
-              data: NavigationBarThemeData(
-                indicatorColor: AppTheme.tint(activeColor),
-                labelTextStyle: WidgetStateProperty.resolveWith((states) {
-                  if (states.contains(WidgetState.selected)) {
-                    return TextStyle(
-                      fontFamily: AppTheme.fontSans,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 11,
-                      color: activeColor,
-                    );
-                  }
-                  return const TextStyle(
-                    fontFamily: AppTheme.fontSans,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 11,
-                    color: AppTheme.iconInactive,
-                  );
-                }),
-              ),
-              child: NavigationBar(
-                backgroundColor: AppTheme.bgSand,
-                selectedIndex: _currentIndex,
-                onDestinationSelected: (index) {
-                  setState(() => _currentIndex = index);
-                },
-                indicatorColor: AppTheme.tint(activeColor),
-                destinations: const [
-                  NavigationDestination(
-                    icon: Icon(Icons.home_outlined, color: AppTheme.iconInactive),
-                    selectedIcon: Icon(Icons.home_rounded, color: AppTheme.primary),
-                    label: 'Inicio',
+            child: TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: activeColor.withOpacity(0.22)),
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              builder: (context, indicatorColor, _) {
+                return NavigationBarTheme(
+                  data: NavigationBarThemeData(
+                    indicatorColor: indicatorColor,
+                    labelTextStyle: WidgetStateProperty.resolveWith((states) {
+                      if (states.contains(WidgetState.selected)) {
+                        return TextStyle(
+                          fontFamily: AppTheme.fontSans,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                          color: activeColor,
+                        );
+                      }
+                      return const TextStyle(
+                        fontFamily: AppTheme.fontSans,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 11,
+                        color: AppTheme.iconInactive,
+                      );
+                    }),
                   ),
-                  NavigationDestination(
-                    icon: Icon(Icons.check_circle_outline_rounded, color: AppTheme.iconInactive),
-                    selectedIcon: Icon(Icons.check_circle_rounded, color: AppTheme.primary),
-                    label: 'Tareas',
+                  child: NavigationBar(
+                    backgroundColor: AppTheme.bgSand,
+                    selectedIndex: _currentIndex,
+                    onDestinationSelected: (index) {
+                      setState(() => _currentIndex = index);
+                    },
+                    indicatorColor: indicatorColor,
+                    destinations: const [
+                      NavigationDestination(
+                        icon: Icon(Icons.home_outlined, color: AppTheme.iconInactive),
+                        selectedIcon: Icon(Icons.home_rounded, color: AppTheme.primary),
+                        label: 'Inicio',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.check_circle_outline_rounded, color: AppTheme.iconInactive),
+                        selectedIcon: Icon(Icons.check_circle_rounded, color: AppTheme.primary),
+                        label: 'Tareas',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.calendar_today_outlined, color: AppTheme.iconInactive),
+                        selectedIcon: Icon(Icons.calendar_today_rounded, color: AppTheme.leaf),
+                        label: 'Horario',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.spa_outlined, color: AppTheme.iconInactive),
+                        selectedIcon: Icon(Icons.spa_rounded, color: AppTheme.water),
+                        label: 'Balance',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.person_outline_rounded, color: AppTheme.iconInactive),
+                        selectedIcon: Icon(Icons.person_rounded, color: AppTheme.accentSand),
+                        label: 'Perfil',
+                      ),
+                    ],
                   ),
-                  NavigationDestination(
-                    icon: Icon(Icons.calendar_today_outlined, color: AppTheme.iconInactive),
-                    selectedIcon: Icon(Icons.calendar_today_rounded, color: AppTheme.leaf),
-                    label: 'Horario',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.spa_outlined, color: AppTheme.iconInactive),
-                    selectedIcon: Icon(Icons.spa_rounded, color: AppTheme.water),
-                    label: 'Balance',
-                  ),
-                  NavigationDestination(
-                    icon: Icon(Icons.person_outline_rounded, color: AppTheme.iconInactive),
-                    selectedIcon: Icon(Icons.person_rounded, color: AppTheme.accentSand),
-                    label: 'Perfil',
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         );

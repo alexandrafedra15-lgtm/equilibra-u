@@ -8,6 +8,7 @@ import '../models/user_stats.dart';
 import 'edit_profile_screen.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
+import '../../../core/services/app_sound.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AppState appState;
@@ -307,9 +308,43 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: AppTheme.sectionSpacing),
             ],
 
-            // ── Exportar ficha ────────────────────────────────────────
+            // ── Sonidos ───────────────────────────────────────────────
             FadeSlideIn(
               index: 5,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.volume_up_rounded,
+                        color: AppTheme.textSecondary, size: 20),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Sonidos',
+                          style: Theme.of(context).textTheme.bodyMedium),
+                    ),
+                    StatefulBuilder(
+                      builder: (context, setLocal) => Switch(
+                        value: AppSound().isEnabled,
+                        activeColor: AppTheme.primary,
+                        onChanged: (val) {
+                          AppSound().setEnabled(val);
+                          setLocal(() {});
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            // ── Exportar ficha ────────────────────────────────────────
+            FadeSlideIn(
+              index: 6,
               child: BounceTap(
                 onTap: () => _showExportDialog(context),
                 child: Container(
@@ -339,7 +374,7 @@ class ProfileScreen extends StatelessWidget {
 
             // ── Cerrar sesión ─────────────────────────────────────────
             FadeSlideIn(
-              index: 6,
+              index: 7,
               child: BounceTap(
                 onTap: () async {
                   await appState.logout();

@@ -6,6 +6,7 @@ import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/services/app_sound.dart';
 
 enum PomodoroMode { focus, shortBreak, longBreak }
 
@@ -91,12 +92,16 @@ class _PomodoroScreenState extends State<PomodoroScreen>
   }
 
   void _toggleTimer() {
+    AppSound().playTap();
     if (_isRunning) {
       _timer?.cancel();
       _breatheCtrl.stop();
       _breatheCtrl.value = 0.0;
       setState(() => _isRunning = false);
     } else {
+      if (_mode == PomodoroMode.focus) {
+        AppSound().playFocusStart();
+      }
       final disableAnim = MediaQuery.maybeOf(context)?.disableAnimations ?? false;
       if (!disableAnim) {
         _breatheCtrl.repeat(reverse: true);
@@ -117,6 +122,7 @@ class _PomodoroScreenState extends State<PomodoroScreen>
   }
 
   void _handleSessionCompleted() {
+    AppSound().playFocusEnd();
     if (_mode == PomodoroMode.focus) {
       widget.appState.awardXp(50, reason: 'Sesión Pomodoro: $_selectedCourse');
       NotificationService().showPomodoroCompleted(courseName: _selectedCourse);

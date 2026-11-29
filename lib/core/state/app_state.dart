@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/animated_widgets.dart';
 import '../services/storage_service.dart';
 import '../services/notification_service.dart';
+import '../services/app_sound.dart';
 import '../security/security_utils.dart';
 import '../../features/tasks/models/task_model.dart';
 import '../../features/auth/models/auth_user.dart';
@@ -215,6 +216,9 @@ class AppState extends ChangeNotifier {
 
       await syncCanvasData();
 
+      // Sonido de éxito al conectar Canvas
+      AppSound().playSuccess();
+
       // Bonus XP
       awardXp(150, reason: 'Conexión exitosa con Canvas');
 
@@ -233,6 +237,7 @@ class AppState extends ChangeNotifier {
           final canvasAch = userStats.achievements.firstWhere((a) => a.id == 'canvas_sync');
           if (!canvasAch.isUnlocked) {
             canvasAch.isUnlocked = true;
+            AppSound().playLevelUp();
             NotificationService().showAchievementUnlocked(achievementTitle: canvasAch.title);
           }
         } catch (_) {}
@@ -350,6 +355,7 @@ class AppState extends ChangeNotifier {
     } else {
       task.status = TaskStatus.completada;
       AppHaptics.medium();
+      AppSound().playSuccess();
       awardXp(task.xpReward, reason: 'Tarea completada: ${task.title}');
     }
     storage.saveTasks(tasks);
@@ -379,6 +385,7 @@ class AppState extends ChangeNotifier {
     if (healthMetrics.waterGlassesCurrent < 15) {
       healthMetrics.waterGlassesCurrent += 1;
       AppHaptics.light();
+      AppSound().playWater();
       awardXp(15, reason: 'Hidratación');
       storage.saveHealthMetrics(healthMetrics);
       notifyListeners();
@@ -401,8 +408,12 @@ class AppState extends ChangeNotifier {
 
   // Gamification Actions
   void awardXp(int amount, {String? reason}) {
+    final oldLevel = userStats.currentLevel;
     userStats.currentXp += amount;
     AppHaptics.success();
+    if (userStats.currentLevel > oldLevel) {
+      AppSound().playLevelUp();
+    }
     storage.saveUserStats(userStats);
     notifyListeners();
   }

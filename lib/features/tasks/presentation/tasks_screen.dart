@@ -146,24 +146,85 @@ class _TasksScreenState extends State<TasksScreen> {
       child: BounceTap(
         onTap: () => setState(() => _selectedFilter = label),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppTheme.tint(AppTheme.primary) : Colors.transparent,
+            color: isSelected ? AppTheme.primary : AppTheme.surface,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: isSelected ? Colors.transparent : AppTheme.borderSubtle,
-            ),
           ),
           child: Text(
             label,
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: isSelected ? AppTheme.primary : AppTheme.textSecondary,
+              color: isSelected ? Colors.white : AppTheme.textSecondary,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               fontSize: 12,
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// Chip de días con color por urgencia.
+  Widget _buildDaysChip(TaskModel task) {
+    final isDone = task.status == TaskStatus.completada;
+    if (isDone) {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppTheme.tint(AppTheme.primary),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Text(
+          'Listo',
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppTheme.primary),
+        ),
+      );
+    }
+    if (task.isOverdue) {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: AppTheme.tomato,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: const Text(
+          'Vencida',
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
+        ),
+      );
+    }
+    final days = task.daysRemaining;
+    final String label;
+    final Color bg;
+    final Color fg;
+    if (days <= 0) {
+      label = 'Hoy';
+      bg = AppTheme.tomato;
+      fg = Colors.white;
+    } else if (days == 1) {
+      label = '1d';
+      bg = AppTheme.tint(AppTheme.tomato);
+      fg = AppTheme.tomato;
+    } else if (days <= 3) {
+      label = '${days}d';
+      bg = AppTheme.tint(AppTheme.accentSand);
+      fg = AppTheme.accentSand;
+    } else {
+      label = '${days}d';
+      bg = AppTheme.tint(AppTheme.leaf);
+      fg = AppTheme.leaf;
+    }
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
       ),
     );
   }
@@ -222,24 +283,17 @@ class _TasksScreenState extends State<TasksScreen> {
             children: [
               Row(
                 children: [
-                  if (task.isFromCanvas)
+                  if (task.isFromCanvas) ...[
                     Container(
+                      width: 8,
+                      height: 8,
                       margin: const EdgeInsets.only(right: 6),
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: AppTheme.tint(AppTheme.canvasBrand),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        'CANVAS',
-                        style: TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.canvasBrand,
-                        ),
+                        color: AppTheme.courseColor(task.displayCourseName),
+                        shape: BoxShape.circle,
                       ),
                     ),
+                  ],
                   Expanded(
                     child: Text(
                       task.displayCourseName,
@@ -248,30 +302,14 @@ class _TasksScreenState extends State<TasksScreen> {
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.textSecondary,
+                        color: task.isFromCanvas
+                            ? AppTheme.courseColor(task.displayCourseName)
+                            : AppTheme.textSecondary,
                       ),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: isDone
-                          ? AppTheme.tint(AppTheme.primary)
-                          : AppTheme.tint(AppTheme.accentRose),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      isDone ? 'Listo' : '${task.daysRemaining}d',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: isDone ? AppTheme.primary : AppTheme.accentRose,
-                      ),
-                    ),
-                  ),
+                  _buildDaysChip(task),
                 ],
               ),
               const SizedBox(height: 8),
@@ -331,28 +369,24 @@ class _TasksScreenState extends State<TasksScreen> {
             children: [
               Row(
                 children: [
-                  if (task.isFromCanvas)
+                  if (task.isFromCanvas) ...[
                     Container(
-                      margin: const EdgeInsets.only(right: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      width: 8,
+                      height: 8,
+                      margin: const EdgeInsets.only(right: 6),
                       decoration: BoxDecoration(
-                        color: AppTheme.tint(AppTheme.canvasBrand),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: const Text(
-                        'CANVAS',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.canvasBrand,
-                        ),
+                        color: AppTheme.courseColor(task.displayCourseName),
+                        shape: BoxShape.circle,
                       ),
                     ),
+                  ],
                   Expanded(
                     child: Text(
-                      task.courseName,
+                      task.displayCourseName,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textSecondary,
+                        color: task.isFromCanvas
+                            ? AppTheme.courseColor(task.displayCourseName)
+                            : AppTheme.textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

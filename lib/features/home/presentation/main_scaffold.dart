@@ -18,6 +18,8 @@ class MainScaffold extends StatefulWidget {
 
 class _MainScaffoldState extends State<MainScaffold> {
   int _currentIndex = 0;
+  bool _tabVisible = true;
+  late final List<Widget> _screens;
 
   static const List<Color> _moduleColors = [
     AppTheme.primary,    // Inicio
@@ -28,41 +30,33 @@ class _MainScaffoldState extends State<MainScaffold> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _screens = [
+      HomeScreen(appState: widget.appState),
+      TasksScreen(appState: widget.appState),
+      ScheduleScreen(appState: widget.appState),
+      HealthScreen(appState: widget.appState),
+      ProfileScreen(appState: widget.appState),
+    ];
+  }
+
+  @override
   Widget build(BuildContext context) {
     final activeColor = _moduleColors[_currentIndex];
 
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, _) {
-        final screens = [
-          HomeScreen(appState: widget.appState),
-          TasksScreen(appState: widget.appState),
-          ScheduleScreen(appState: widget.appState),
-          HealthScreen(appState: widget.appState),
-          ProfileScreen(appState: widget.appState),
-        ];
-
         return Scaffold(
           backgroundColor: AppTheme.bgSand,
-          body: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            switchInCurve: Curves.easeOutCubic,
-            switchOutCurve: Curves.easeInCubic,
-            transitionBuilder: (child, animation) {
-              return FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0.04, 0),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              );
-            },
-            child: KeyedSubtree(
-              key: ValueKey(_currentIndex),
-              child: screens[_currentIndex],
+          body: AnimatedOpacity(
+            opacity: _tabVisible ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.easeOutCubic,
+            child: IndexedStack(
+              index: _currentIndex,
+              children: _screens,
             ),
           ),
           bottomNavigationBar: Container(
@@ -99,7 +93,17 @@ class _MainScaffoldState extends State<MainScaffold> {
                     backgroundColor: AppTheme.bgSand,
                     selectedIndex: _currentIndex,
                     onDestinationSelected: (index) {
-                      setState(() => _currentIndex = index);
+                      setState(() {
+                        _tabVisible = false;
+                      });
+                      Future.delayed(const Duration(milliseconds: 150), () {
+                        if (mounted) {
+                          setState(() {
+                            _currentIndex = index;
+                            _tabVisible = true;
+                          });
+                        }
+                      });
                     },
                     indicatorColor: indicatorColor,
                     destinations: const [

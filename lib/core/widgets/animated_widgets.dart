@@ -115,6 +115,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
 class AnimatedProgressBar extends StatefulWidget {
   final double value;
   final Color color;
+  final Color? backgroundColor;
   final double height;
   final Duration duration;
 
@@ -122,6 +123,7 @@ class AnimatedProgressBar extends StatefulWidget {
     Key? key,
     required this.value,
     required this.color,
+    this.backgroundColor,
     this.height = 4.0,
     this.duration = const Duration(milliseconds: 900),
   }) : super(key: key);
@@ -176,7 +178,7 @@ class _AnimatedProgressBarState extends State<AnimatedProgressBar>
         borderRadius: BorderRadius.circular(widget.height),
         child: LinearProgressIndicator(
           value: _anim.value,
-          backgroundColor: widget.color.withOpacity(0.12),
+          backgroundColor: widget.backgroundColor ?? widget.color.withOpacity(0.12),
           valueColor: AlwaysStoppedAnimation<Color>(widget.color),
           minHeight: widget.height,
         ),

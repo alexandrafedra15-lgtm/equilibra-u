@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
-import '../../../core/widgets/app_button.dart';
 
 class HealthScreen extends StatefulWidget {
   final AppState appState;
@@ -57,7 +56,7 @@ class _HealthScreenState extends State<HealthScreen>
         toolbarHeight: 0,
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(
+        padding: const EdgeInsets.symmetric(
           horizontal: AppTheme.screenPaddingHorizontal,
           vertical: 20,
         ),
@@ -92,9 +91,39 @@ class _HealthScreenState extends State<HealthScreen>
               delay: const Duration(milliseconds: 100),
               child: Container(
                 padding: const EdgeInsets.all(20),
-                decoration: AppTheme.cardDecoration,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF2FA8B8), Color(0xFF1E93A5)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF2FA8B8).withOpacity(0.25),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          '${metrics.waterGlassesCurrent} / ${metrics.waterGlassesTarget} vasos',
+                          style: AppTheme.metricNumberColored(Colors.white),
+                        ),
+                        const Icon(
+                          Icons.water_drop_rounded,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
                     // Drops row (interactive with 350ms bottom-up fill animation)
                     AnimatedBuilder(
                       animation: _pulseAnim,
@@ -119,10 +148,10 @@ class _HealthScreenState extends State<HealthScreen>
                                     return Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.water_drop_outlined,
                                           size: 28,
-                                          color: AppTheme.borderSubtle,
+                                          color: Colors.white.withOpacity(0.40),
                                         ),
                                         if (fillProgress > 0)
                                           ClipRect(
@@ -130,7 +159,7 @@ class _HealthScreenState extends State<HealthScreen>
                                             child: const Icon(
                                               Icons.water_drop_rounded,
                                               size: 28,
-                                              color: AppTheme.water,
+                                              color: Colors.white,
                                             ),
                                           ),
                                       ],
@@ -143,14 +172,35 @@ class _HealthScreenState extends State<HealthScreen>
                         );
                       },
                     ),
-                    const SizedBox(height: 16),
-                    // Add water button
-                    AppButton(
-                      text: '+ Vaso de agua',
-                      variant: AppButtonVariant.secondary,
-                      width: double.infinity,
-                      height: 48,
+                    const SizedBox(height: 20),
+                    // Add water white button with card text color
+                    BounceTap(
                       onTap: _onWaterTap,
+                      child: Container(
+                        width: double.infinity,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.08),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          '+ Vaso de agua',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF1E93A5),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -169,7 +219,21 @@ class _HealthScreenState extends State<HealthScreen>
               delay: const Duration(milliseconds: 200),
               child: Container(
                 padding: const EdgeInsets.all(20),
-                decoration: AppTheme.cardDecoration,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF8573E0), Color(0xFF6F5BD0)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF8573E0).withOpacity(0.25),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -181,24 +245,42 @@ class _HealthScreenState extends State<HealthScreen>
                       child: Text(
                         '${metrics.sleepHoursLastNight} h',
                         key: ValueKey(metrics.sleepHoursLastNight),
-                        style: AppTheme.metricNumberColored(AppTheme.sleep),
+                        style: AppTheme.metricNumberColored(Colors.white),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Meta: ${metrics.sleepHoursTarget} h',
-                      style: Theme.of(context).textTheme.bodyMedium,
+                      style: const TextStyle(
+                        fontFamily: AppTheme.fontSans,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
                     ),
                     const SizedBox(height: 14),
-                    Slider(
-                      value: metrics.sleepHoursLastNight,
-                      min: 3.0,
-                      max: 12.0,
-                      divisions: 18,
-                      activeColor: AppTheme.sleep,
-                      label: '${metrics.sleepHoursLastNight}h',
-                      onChanged: (val) => widget.appState
-                          .updateSleep(double.parse(val.toStringAsFixed(1))),
+                    SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        activeTrackColor: Colors.white,
+                        inactiveTrackColor: Colors.white.withOpacity(0.40),
+                        thumbColor: Colors.white,
+                        overlayColor: Colors.white.withOpacity(0.20),
+                        valueIndicatorColor: Colors.white,
+                        valueIndicatorTextStyle: const TextStyle(
+                          fontFamily: AppTheme.fontSans,
+                          color: Color(0xFF6F5BD0),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      child: Slider(
+                        value: metrics.sleepHoursLastNight,
+                        min: 3.0,
+                        max: 12.0,
+                        divisions: 18,
+                        label: '${metrics.sleepHoursLastNight}h',
+                        onChanged: (val) => widget.appState
+                            .updateSleep(double.parse(val.toStringAsFixed(1))),
+                      ),
                     ),
                   ],
                 ),
@@ -217,24 +299,39 @@ class _HealthScreenState extends State<HealthScreen>
               delay: const Duration(milliseconds: 300),
               child: Container(
                 padding: const EdgeInsets.all(20),
-                decoration: AppTheme.cardDecoration,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF26B4E), Color(0xFFE5533A)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFF26B4E).withOpacity(0.25),
+                      blurRadius: 24,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Value display
                     Text(
                       '${metrics.exerciseMinutesCurrent} / ${metrics.exerciseMinutesTarget} min',
-                      style: AppTheme.metricNumberColored(AppTheme.movement),
+                      style: AppTheme.metricNumberColored(Colors.white),
                     ),
                     const SizedBox(height: 14),
                     // Single progress bar
                     AnimatedProgressBar(
                       value: metrics.exerciseProgress,
-                      color: AppTheme.movement,
+                      color: Colors.white,
+                      backgroundColor: Colors.white.withOpacity(0.40),
                       height: 7,
                       duration: const Duration(milliseconds: 1100),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 18),
                     // Activity chips
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -260,15 +357,24 @@ class _HealthScreenState extends State<HealthScreen>
     return BounceTap(
       onTap: () => widget.appState.logExercise(minutes),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: AppTheme.tint(AppTheme.movement),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
         child: Text(
           label,
-          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-            color: AppTheme.movement,
+          style: const TextStyle(
+            fontFamily: AppTheme.fontSans,
+            color: Color(0xFFE5533A),
+            fontWeight: FontWeight.w700,
             fontSize: 11,
           ),
         ),

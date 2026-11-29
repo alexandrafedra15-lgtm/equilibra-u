@@ -1,4 +1,5 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import '../../features/tasks/models/task_model.dart';
 
 /// Servicio centralizado de Notificaciones Locales para Equilibra-U.
 /// Cumple con el requerimiento de notificaciones para entregas, agua y pomodoro.
@@ -97,5 +98,21 @@ class NotificationService {
 
       await _notificationsPlugin.show(id, title, body, details);
     } catch (_) {}
+  }
+
+  int taskIdToNotificationId(String taskId, [int offset = 0]) {
+    return (taskId.hashCode.abs() % 100000) * 10 + offset;
+  }
+
+  Future<void> cancelTaskReminder(String taskId) async {
+    try {
+      await _notificationsPlugin.cancel(taskIdToNotificationId(taskId, 0));
+      await _notificationsPlugin.cancel(taskIdToNotificationId(taskId, 1));
+      await _notificationsPlugin.cancel(taskIdToNotificationId(taskId, 2));
+    } catch (_) {}
+  }
+
+  Future<void> scheduleTaskReminder(TaskModel task) async {
+    // Implementación detallada con zonedSchedule en Parte 3
   }
 }

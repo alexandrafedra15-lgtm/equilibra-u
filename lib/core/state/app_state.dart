@@ -351,15 +351,40 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void completeTask(TaskModel task) {
+    if (task.status != TaskStatus.completada) {
+      task.status = TaskStatus.completada;
+      AppHaptics.medium();
+      AppSound().playSuccess();
+      awardXp(task.xpReward, reason: 'Tarea completada: ${task.title}');
+      NotificationService().cancelTaskReminder(task.id);
+      storage.saveTasks(tasks);
+      notifyListeners();
+    }
+  }
+
+  void undoCompleteTask(TaskModel task) {
+    if (task.status == TaskStatus.completada) {
+      task.status = TaskStatus.pendiente;
+      AppHaptics.light();
+      revertXp(task.xpReward);
+      NotificationService().scheduleTaskReminder(task);
+      storage.saveTasks(tasks);
+      notifyListeners();
+    }
+  }
+
   void toggleTaskStatus(TaskModel task) {
     if (task.status == TaskStatus.completada) {
       task.status = TaskStatus.pendiente;
       AppHaptics.light();
+      NotificationService().scheduleTaskReminder(task);
     } else {
       task.status = TaskStatus.completada;
       AppHaptics.medium();
       AppSound().playSuccess();
       awardXp(task.xpReward, reason: 'Tarea completada: ${task.title}');
+      NotificationService().cancelTaskReminder(task.id);
     }
     storage.saveTasks(tasks);
     notifyListeners();

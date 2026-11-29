@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/theme/app_theme.dart';
@@ -19,18 +20,60 @@ class TasksScreen extends StatefulWidget {
 class _TasksScreenState extends State<TasksScreen> {
   String _selectedFilter = 'Todas';
   final Set<String> _completingTaskIds = {};
+  Timer? _undoTimer;
+  TaskModel? _lastCompletedTask;
+  bool _showUndoBar = false;
+
+  @override
+  void dispose() {
+    _undoTimer?.cancel();
+    super.dispose();
+  }
+
+  void _completeTask(TaskModel task) {
+    widget.appState.completeTask(task);
+    _undoTimer?.cancel();
+    setState(() {
+      _lastCompletedTask = task;
+      _showUndoBar = true;
+    });
+    _undoTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) {
+        setState(() {
+          _showUndoBar = false;
+          _lastCompletedTask = null;
+        });
+      }
+    });
+  }
+
+  void _undoComplete() {
+    final task = _lastCompletedTask;
+    if (task != null) {
+      widget.appState.undoCompleteTask(task);
+      _undoTimer?.cancel();
+      setState(() {
+        _showUndoBar = false;
+        _lastCompletedTask = null;
+      });
+    }
+  }
 
   void _handleToggle(TaskModel task) {
-    if (task.status != TaskStatus.completada && _selectedFilter == 'Pendientes') {
-      setState(() => _completingTaskIds.add(task.id));
-      Future.delayed(const Duration(milliseconds: 350), () {
-        if (mounted) {
-          widget.appState.toggleTaskStatus(task);
-          setState(() => _completingTaskIds.remove(task.id));
-        }
-      });
-    } else {
+    if (task.status == TaskStatus.completada) {
       widget.appState.toggleTaskStatus(task);
+    } else {
+      if (_selectedFilter == 'Pendientes') {
+        setState(() => _completingTaskIds.add(task.id));
+        Future.delayed(const Duration(milliseconds: 350), () {
+          if (mounted) {
+            _completeTask(task);
+            setState(() => _completingTaskIds.remove(task.id));
+          }
+        });
+      } else {
+        _completeTask(task);
+      }
     }
   }
 
@@ -95,60 +138,142 @@ class _TasksScreenState extends State<TasksScreen> {
           child: const Icon(Icons.add, color: Colors.white, size: 26),
         ),
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // Filter chips — filled when selected, no border
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            child: Row(
-              children: [
-                _buildFilterChip('Todas'),
-                _buildFilterChip('Pendientes'),
-                _buildFilterChip('Canvas'),
-                _buildFilterChip('Completadas'),
-              ],
-            ),
-          ),
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: () async {
-                if (widget.appState.canvasService.isConnected) {
-                  await widget.appState.syncCanvasData();
-                }
-              },
-              child: filteredTasks.isEmpty
-                  ? ListView(
-                      children: [
-                        SizedBox(
-                          height: MediaQuery.of(context).size.height * 0.4,
-                          child: Center(
-                            child: Text(
-                              'No hay tareas por aquí.',
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                color: AppTheme.textSecondary,
-                                fontStyle: FontStyle.italic,
+          Column(
+            children: [
+              // Filter chips — filled when selected, no border
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: Row(
+                  children: [
+                    _buildFilterChip('Todas'),
+                    _buildFilterChip('Pendientes'),
+                    _buildFilterChip('Canvas'),
+                    _buildFilterChip('Completadas'),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    if (widget.appState.canvasService.isConnected) {
+                      await widget.appState.syncCanvasData();
+                    }
+                  },
+                  child: filteredTasks.isEmpty
+                      ? ListView(
+                          children: [
+                            SizedBox(
+                              height: MediaQuery.of(context).size.height * 0.4,
+                              child: Center(
+                                child: Text(
+                                  'No hay tareas por aquí.',
+                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                    color: AppTheme.textSecondary,
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
                               ),
+                            ),
+                          ],
+                        )
+                      : ListView.builder(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTheme.screenPaddingHorizontal,
+                          vertical: 8,
+                        ),
+                        itemCount: filteredTasks.length,
+                        itemBuilder: (context, index) {
+                          return FadeSlideIn(
+                            index: index,
+                            child: _buildTaskCard(filteredTasks[index]),
+                          );
+                        },
+                      ),
+                ),
+              ),
+            ],
+          ),
+
+          // Undo pill bar: "Hecho · Deshacer" por 5 s
+          if (_showUndoBar && _lastCompletedTask != null)
+            Positioned(
+              bottom: 24,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, val, child) {
+                    return Opacity(
+                      opacity: val,
+                      child: Transform.translate(
+                        offset: Offset(0, 10 * (1 - val)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Hecho',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            '·',
+                            style: TextStyle(
+                              color: Colors.white60,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        BounceTap(
+                          onTap: _undoComplete,
+                          child: const Text(
+                            'Deshacer',
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontSans,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFF2B33D),
                             ),
                           ),
                         ),
                       ],
-                    )
-                  : ListView.builder(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppTheme.screenPaddingHorizontal,
-                      vertical: 8,
                     ),
-                    itemCount: filteredTasks.length,
-                    itemBuilder: (context, index) {
-                      return FadeSlideIn(
-                        index: index,
-                        child: _buildTaskCard(filteredTasks[index]),
-                      );
-                    },
                   ),
+                ),
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -337,12 +462,18 @@ class _TasksScreenState extends State<TasksScreen> {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          AnimatedCheckmark(
-                            isDone: isDone,
-                            color: AppTheme.primary,
-                            size: 22,
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _handleToggle(task),
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 10, top: 2, bottom: 2),
+                              child: AnimatedCheckmark(
+                                isDone: isDone,
+                                color: AppTheme.primary,
+                                size: 22,
+                              ),
+                            ),
                           ),
-                          const SizedBox(width: 10),
                           Expanded(
                             child: AnimatedDefaultTextStyle(
                               duration: const Duration(milliseconds: 300),

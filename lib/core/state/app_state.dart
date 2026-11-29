@@ -8,6 +8,7 @@ import '../../features/tasks/models/task_model.dart';
 import '../../features/auth/models/auth_user.dart';
 import '../../features/canvas/services/canvas_service.dart';
 import '../../features/health/models/health_metrics.dart';
+import '../../features/health/models/health_entry.dart';
 import '../../features/gamification/models/user_stats.dart';
 import '../../features/schedule/models/schedule_block.dart';
 import '../theme/app_theme.dart';
@@ -17,6 +18,7 @@ class AppState extends ChangeNotifier {
   final StorageService storage = StorageService();
   late HealthMetrics healthMetrics;
   late UserStats userStats;
+  List<HealthEntry> healthEntries = [];
   List<TaskModel> tasks = [];
   List<ScheduleBlock> scheduleBlocks = [];
   bool isSyncingCanvas = false;
@@ -64,6 +66,7 @@ class AppState extends ChangeNotifier {
         } catch (_) {}
       }
       await storage.loadHealthMetrics(healthMetrics);
+      healthEntries = await storage.loadHealthEntries();
       final savedTasks = await storage.loadTasks();
       if (savedTasks != null && savedTasks.isNotEmpty) {
         tasks = savedTasks;
@@ -381,22 +384,111 @@ class AppState extends ChangeNotifier {
   }
 
   // Health Actions
-  void addWaterGlass() {
+  List<HealthEntry> get todayExerciseEntries {
+    final now = DateTime.now();
+    return healthEntries.where((e) {
+      return e.type == 'exercise' &&
+          e.timestamp.year == now.year &&
+          e.timestamp.month == now.month &&
+          e.timestamp.day == now.day;
+    }).toList();
+  }
+
+  HealthEntry? addWaterGlass() {
     if (healthMetrics.waterGlassesCurrent < 15) {
       healthMetrics.waterGlassesCurrent += 1;
       AppHaptics.light();
       AppSound().playWater();
-      awardXp(15, reason: 'Hidratación');
+      const xp = 15;
+      awardXp(xp, reason: 'Hidratación');
+      final entry = HealthEntry(
+        id: 'water_${DateTime.now().millisecondsSinceEpoch}',
+        type: 'water',
+        amount: 1,
+        xpAwarded: xp,
+        timestamp: DateTime.now(),
+      );
+      healthEntries.add(entry);
       storage.saveHealthMetrics(healthMetrics);
+      storage.saveHealthEntries(healthEntries);
+      notifyListeners();
+      return entry;
+    }
+    return null;
+  }
+
+  HealthEntry? removeLastWaterGlass() {
+    if (healthMetrics.waterGlassesCurrent > 0) {
+      healthMetrics.waterGlassesCurrent -= 1;
+      AppHaptics.light();
+      final idx = healthEntries.lastIndexWhere((e) => e.type == 'water');
+      int xpToRevert = 15;
+      HealthEntry? removedEntry;
+      if (idx != -1) {
+        removedEntry = healthEntries.removeAt(idx);
+        xpToRevert = removedEntry.xpAwarded;
+      }
+      revertXp(xpToRevert);
+      storage.saveHealthMetrics(healthMetrics);
+      storage.saveHealthEntries(healthEntries);
+      notifyListeners();
+      return removedEntry;
+    }
+    return null;
+  }
+
+  HealthEntry logExercise(int minutes) {
+    healthMetrics.exerciseMinutesCurrent += minutes;
+    AppHaptics.medium();
+    const xp = 25;
+    awardXp(xp, reason: 'Ejercicio físico');
+    final entry = HealthEntry(
+      id: 'exercise_${DateTime.now().millisecondsSinceEpoch}',
+      type: 'exercise',
+      amount: minutes,
+      xpAwarded: xp,
+      timestamp: DateTime.now(),
+    );
+    healthEntries.add(entry);
+    storage.saveHealthMetrics(healthMetrics);
+    storage.saveHealthEntries(healthEntries);
+    notifyListeners();
+    return entry;
+  }
+
+  void removeExerciseEntry(HealthEntry entry) {
+    if (healthEntries.remove(entry)) {
+      healthMetrics.exerciseMinutesCurrent =
+          (healthMetrics.exerciseMinutesCurrent - entry.amount).clamp(0, 9999);
+      AppHaptics.light();
+      revertXp(entry.xpAwarded);
+      storage.saveHealthMetrics(healthMetrics);
+      storage.saveHealthEntries(healthEntries);
       notifyListeners();
     }
   }
 
-  void logExercise(int minutes) {
-    healthMetrics.exerciseMinutesCurrent += minutes;
-    AppHaptics.medium();
-    awardXp(25, reason: 'Ejercicio físico');
+  void undoHealthEntry(HealthEntry entry) {
+    if (entry.type == 'water') {
+      if (healthMetrics.waterGlassesCurrent > 0) {
+        healthMetrics.waterGlassesCurrent =
+            (healthMetrics.waterGlassesCurrent - entry.amount).clamp(0, 9999);
+      }
+    } else if (entry.type == 'exercise') {
+      healthMetrics.exerciseMinutesCurrent =
+          (healthMetrics.exerciseMinutesCurrent - entry.amount).clamp(0, 9999);
+    }
+    healthEntries.removeWhere((e) => e.id == entry.id);
+    AppHaptics.light();
+    revertXp(entry.xpAwarded);
     storage.saveHealthMetrics(healthMetrics);
+    storage.saveHealthEntries(healthEntries);
+    notifyListeners();
+  }
+
+  void revertXp(int amount) {
+    userStats.currentXp = (userStats.currentXp - amount).clamp(0, 9999999);
+    storage.saveUserStats(userStats);
     notifyListeners();
   }
 

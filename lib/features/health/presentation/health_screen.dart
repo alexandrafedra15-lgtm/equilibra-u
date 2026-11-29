@@ -1,9 +1,13 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
 import '../../../core/widgets/animated_widgets.dart';
 import '../../../core/widgets/shine.dart';
+import '../../../core/copy/phrases.dart';
+import '../../../core/services/app_sound.dart';
+import '../models/health_entry.dart';
 
 class HealthScreen extends StatefulWidget {
   final AppState appState;
@@ -24,6 +28,9 @@ class _HealthScreenState extends State<HealthScreen>
   bool _showCelebration = false;
   static final Set<String> _celebratedToday = {};
   double _lastSleepStep = 0.0;
+  HealthEntry? _lastEntry;
+  bool _showUndoBar = false;
+  Timer? _undoTimer;
 
   @override
   void initState() {
@@ -43,14 +50,19 @@ class _HealthScreenState extends State<HealthScreen>
 
   @override
   void dispose() {
+    _undoTimer?.cancel();
     _pulseCtrl.dispose();
     super.dispose();
   }
 
   void _onWaterTap() {
     AppHaptics.light();
-    widget.appState.addWaterGlass();
+    final entry = widget.appState.addWaterGlass();
     _pulseCtrl.forward(from: 0);
+
+    if (entry != null) {
+      _showUndo(entry);
+    }
 
     setState(() {
       _floatingWaterText = '+1';
@@ -59,15 +71,55 @@ class _HealthScreenState extends State<HealthScreen>
     _checkGoals();
   }
 
+  void _onRemoveWaterTap() {
+    AppHaptics.light();
+    widget.appState.removeLastWaterGlass();
+    _undoTimer?.cancel();
+    setState(() {
+      _showUndoBar = false;
+      _lastEntry = null;
+      _floatingWaterText = '-1';
+    });
+  }
+
   void _onExerciseTap(int minutes) {
     AppHaptics.light();
-    widget.appState.logExercise(minutes);
+    final entry = widget.appState.logExercise(minutes);
+    _showUndo(entry);
 
     setState(() {
       _floatingExerciseText = '+${minutes}m';
     });
 
     _checkGoals();
+  }
+
+  void _showUndo(HealthEntry entry) {
+    _undoTimer?.cancel();
+    setState(() {
+      _lastEntry = entry;
+      _showUndoBar = true;
+    });
+    _undoTimer = Timer(const Duration(seconds: 5), () {
+      if (mounted) {
+        setState(() {
+          _showUndoBar = false;
+          _lastEntry = null;
+        });
+      }
+    });
+  }
+
+  void _onUndoTap() {
+    final entry = _lastEntry;
+    if (entry != null) {
+      widget.appState.undoHealthEntry(entry);
+      _undoTimer?.cancel();
+      setState(() {
+        _showUndoBar = false;
+        _lastEntry = null;
+      });
+    }
   }
 
   void _onSleepChanged(double val) {
@@ -101,6 +153,7 @@ class _HealthScreenState extends State<HealthScreen>
     }
 
     if (shouldCelebrate && mounted) {
+      AppSound().playSuccess();
       setState(() => _showCelebration = true);
     }
   }
@@ -188,7 +241,20 @@ class _HealthScreenState extends State<HealthScreen>
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 2),
+                        Text(
+                          AppPhrases.waterProgress(
+                            metrics.waterGlassesCurrent,
+                            metrics.waterGlassesTarget,
+                          ),
+                          style: const TextStyle(
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 13,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
                         // Drops row (interactive with 350ms bottom-up fill animation)
                         AnimatedBuilder(
                           animation: _pulseAnim,
@@ -197,12 +263,15 @@ class _HealthScreenState extends State<HealthScreen>
                               mainAxisAlignment: MainAxisAlignment.spaceAround,
                               children: List.generate(metrics.waterGlassesTarget, (i) {
                                 final filled = i < metrics.waterGlassesCurrent;
+                                final isLastFilled = i == metrics.waterGlassesCurrent - 1;
                                 final isJustFilled = i == metrics.waterGlassesCurrent - 1;
                                 final scale = (isJustFilled && _pulseCtrl.isAnimating)
                                     ? _pulseAnim.value
                                     : 1.0;
                                 return GestureDetector(
-                                  onTap: filled ? null : _onWaterTap,
+                                  onTap: isLastFilled
+                                      ? _onRemoveWaterTap
+                                      : (filled ? null : _onWaterTap),
                                   child: Transform.scale(
                                     scale: scale,
                                     child: TweenAnimationBuilder<double>(
@@ -351,7 +420,20 @@ class _HealthScreenState extends State<HealthScreen>
                             color: Colors.white,
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 2),
+                        Text(
+                          AppPhrases.sleepProgress(
+                            metrics.sleepHoursLastNight,
+                            metrics.sleepHoursTarget,
+                          ),
+                          style: const TextStyle(
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 13,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         SliderTheme(
                           data: SliderTheme.of(context).copyWith(
                             activeTrackColor: Colors.white,
@@ -414,7 +496,20 @@ class _HealthScreenState extends State<HealthScreen>
                           '${metrics.exerciseMinutesCurrent} / ${metrics.exerciseMinutesTarget} min',
                           style: AppTheme.metricNumberColored(Colors.white),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 2),
+                        Text(
+                          AppPhrases.movementProgress(
+                            metrics.exerciseMinutesCurrent,
+                            metrics.exerciseMinutesTarget,
+                          ),
+                          style: const TextStyle(
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 13,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         // Single progress bar with spring curve
                         AnimatedProgressBar(
                           value: metrics.exerciseProgress,
@@ -451,6 +546,76 @@ class _HealthScreenState extends State<HealthScreen>
                               ),
                           ],
                         ),
+                        if (widget.appState.todayExerciseEntries.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.18),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Entradas de hoy',
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontSans,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                ...widget.appState.todayExerciseEntries.map((entry) => Padding(
+                                  padding: const EdgeInsets.symmetric(vertical: 3),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '${entry.amount} min (+${entry.xpAwarded} XP)',
+                                        style: const TextStyle(
+                                          fontFamily: AppTheme.fontSans,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                      BounceTap(
+                                        onTap: () {
+                                          widget.appState.removeExerciseEntry(entry);
+                                          _undoTimer?.cancel();
+                                          if (_lastEntry?.id == entry.id) {
+                                            setState(() {
+                                              _showUndoBar = false;
+                                              _lastEntry = null;
+                                            });
+                                          }
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.all(4),
+                                          decoration: BoxDecoration(
+                                            color: Colors.white.withOpacity(0.25),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Icon(
+                                            Icons.close_rounded,
+                                            size: 14,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )),
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -460,6 +625,84 @@ class _HealthScreenState extends State<HealthScreen>
               ],
             ),
           ),
+
+          // Undo pill bar: "Registrado · Deshacer" por 5 s
+          if (_showUndoBar && _lastEntry != null)
+            Positioned(
+              bottom: 24,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.0, end: 1.0),
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, val, child) {
+                    return Opacity(
+                      opacity: val,
+                      child: Transform.translate(
+                        offset: Offset(0, 10 * (1 - val)),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E293B),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 12,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          'Registrado',
+                          style: TextStyle(
+                            fontFamily: AppTheme.fontSans,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 10),
+                          child: Text(
+                            '·',
+                            style: TextStyle(
+                              color: Colors.white60,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        BounceTap(
+                          onTap: _onUndoTap,
+                          child: const Text(
+                            'Deshacer',
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontSans,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFFF2B33D),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
 
           // Particle celebration overlay
           if (_showCelebration)

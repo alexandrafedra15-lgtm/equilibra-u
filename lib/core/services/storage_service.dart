@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/gamification/models/user_stats.dart';
 import '../../features/health/models/health_metrics.dart';
+import '../../features/health/models/health_entry.dart';
 import '../../features/tasks/models/task_model.dart';
 import '../../features/schedule/models/schedule_block.dart';
 import '../../features/auth/models/auth_user.dart';
@@ -9,6 +10,7 @@ import '../../features/auth/models/auth_user.dart';
 class StorageService {
   static const String _keyUserStats = 'eq_user_stats';
   static const String _keyHealthMetrics = 'eq_health_metrics';
+  static const String _keyHealthEntries = 'eq_health_entries';
   static const String _keyTasks = 'eq_tasks';
   static const String _keySchedule = 'eq_schedule';
   static const String _keyOnboardingDone = 'eq_onboarding_done';
@@ -141,6 +143,26 @@ class StorageService {
         metrics.healthStreakDays = data['healthStreakDays'];
       }
     } catch (_) {}
+  }
+
+  Future<void> saveHealthEntries(List<HealthEntry> entries) async {
+    final prefs = await SharedPreferences.getInstance();
+    final list = entries.map((e) => e.toJson()).toList();
+    await prefs.setString(_keyHealthEntries, jsonEncode(list));
+  }
+
+  Future<List<HealthEntry>> loadHealthEntries() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyHealthEntries);
+    if (raw == null) return [];
+    try {
+      final list = jsonDecode(raw) as List;
+      return list
+          .map((item) => HealthEntry.fromJson(item as Map<String, dynamic>))
+          .toList();
+    } catch (_) {
+      return [];
+    }
   }
 
   // ─── Tasks ──────────────────────────────────────────────────────────────────

@@ -472,6 +472,17 @@ class _TasksScreenState extends State<TasksScreen> {
                             ),
                           ),
                           const SizedBox(width: 8),
+                          if (task.hasSpecificTime || task.isFromCanvas) ...[
+                            Text(
+                              'Vence ${task.displayDueTime}',
+                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    fontSize: 11,
+                                    color: AppTheme.textSecondary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
                           _buildDaysChip(task),
                         ],
                       ),
@@ -707,6 +718,9 @@ class _TasksScreenState extends State<TasksScreen> {
   void _showAddTaskDialog(BuildContext context) {
     final titleController = TextEditingController();
     final courseController = TextEditingController();
+    DateTime? pickedDate;
+    TimeOfDay? pickedTime;
+    TaskReminderOffset selectedReminder = TaskReminderOffset.oneDay;
 
     showModalBottomSheet(
       context: context,
@@ -715,61 +729,155 @@ class _TasksScreenState extends State<TasksScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
-        return Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-            left: AppTheme.screenPaddingHorizontal,
-            right: AppTheme.screenPaddingHorizontal,
-            top: 20,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Nueva Entrega',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: titleController,
-                decoration: const InputDecoration(labelText: 'Título'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: courseController,
-                decoration:
-                    const InputDecoration(labelText: 'Materia / Curso'),
-              ),
-              const SizedBox(height: 20),
-              AppButton(
-                text: 'Guardar',
-                width: double.infinity,
-                onTap: () {
-                  if (titleController.text.trim().isNotEmpty) {
-                    widget.appState.addTask(
-                      TaskModel(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
-                        title: titleController.text.trim(),
-                        courseName:
-                            courseController.text.trim().isEmpty
-                                ? 'General'
-                                : courseController.text.trim(),
-                        dueDate:
-                            DateTime.now().add(const Duration(days: 3)),
-                        priority: TaskPriority.media,
-                      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final textSub =
+              Theme.of(ctx).textTheme.bodySmall?.copyWith(color: AppTheme.textSecondary);
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+              left: AppTheme.screenPaddingHorizontal,
+              right: AppTheme.screenPaddingHorizontal,
+              top: 20,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Nueva Entrega',
+                  style: Theme.of(ctx).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(labelText: 'Título'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: courseController,
+                  decoration:
+                      const InputDecoration(labelText: 'Materia / Curso'),
+                ),
+                const SizedBox(height: 14),
+                // ── Fecha ────────────────────────────────────────────
+                BounceTap(
+                  onTap: () async {
+                    final d = await showDatePicker(
+                      context: ctx,
+                      initialDate: DateTime.now().add(const Duration(days: 1)),
+                      firstDate: DateTime.now(),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
                     );
-                    Navigator.of(context).pop();
-                  }
-                },
-              ),
-              const SizedBox(height: 4),
-            ],
-          ),
-        );
-      },
+                    if (d != null) {
+                      setLocal(() {
+                        pickedDate = d;
+                        if (pickedTime == null) {
+                          selectedReminder = TaskReminderOffset.oneDay;
+                        }
+                      });
+                    }
+                  },
+                  child: Row(
+                    children: [
+                      const Icon(Icons.calendar_today_outlined, size: 16),
+                      const SizedBox(width: 8),
+                      Text(
+                        pickedDate == null
+                            ? 'Seleccionar fecha'
+                            : '${pickedDate!.day}/${pickedDate!.month}/${pickedDate!.year}',
+                        style: textSub,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                // ── Hora (opcional) ──────────────────────────────────
+                BounceTap(
+                  onTap: () async {
+                    final t = await showTimePicker(
+                      context: ctx,
+                      initialTime: const TimeOfDay(hour: 23, minute: 59),
+                    );
+                    if (t != null) {
+                      setLocal(() {
+                        pickedTime = t;
+                        selectedReminder = TaskReminderOffset.oneHour;
+                      });
+                    }
+                  },
+                  child: Row(
+                    children: [
+                      const Icon(Icons.access_time_outlined, size: 16),
+                      const SizedBox(width: 8),
+                      Text(
+                        pickedTime == null
+                            ? 'Agregar hora (opcional)'
+                            : pickedTime!.format(ctx),
+                        style: textSub,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // ── Recordatorio ─────────────────────────────────────
+                Text('Recordarme:', style: textSub),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  children: TaskReminderOffset.values.map((r) {
+                    return ChoiceChip(
+                      label: Text(r.label),
+                      selected: selectedReminder == r,
+                      onSelected: (_) => setLocal(() => selectedReminder = r),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 20),
+                AppButton(
+                  text: 'Guardar',
+                  width: double.infinity,
+                  onTap: () {
+                    if (titleController.text.trim().isNotEmpty &&
+                        pickedDate != null) {
+                      final due = pickedTime == null
+                          ? DateTime(
+                              pickedDate!.year,
+                              pickedDate!.month,
+                              pickedDate!.day,
+                              23,
+                              59,
+                            )
+                          : DateTime(
+                              pickedDate!.year,
+                              pickedDate!.month,
+                              pickedDate!.day,
+                              pickedTime!.hour,
+                              pickedTime!.minute,
+                            );
+                      widget.appState.addTask(
+                        TaskModel(
+                          id: DateTime.now().millisecondsSinceEpoch.toString(),
+                          title: titleController.text.trim(),
+                          courseName: courseController.text.trim().isEmpty
+                              ? 'General'
+                              : courseController.text.trim(),
+                          dueDate: due,
+                          hasSpecificTime: pickedTime != null,
+                          reminderOffset: selectedReminder,
+                          priority: TaskPriority.media,
+                        ),
+                      );
+                      Navigator.of(ctx).pop();
+                    }
+                  },
+                ),
+                const SizedBox(height: 4),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

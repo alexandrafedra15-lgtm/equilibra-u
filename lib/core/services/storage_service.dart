@@ -20,6 +20,7 @@ class StorageService {
   static const String _keyCanvasIsDemo = 'eq_canvas_is_demo';
   static const String _keyCanvasLastSync = 'eq_canvas_last_sync';
   static const String _keyNameEditedByUser = 'eq_name_edited_by_user';
+  static const String _keyCanvasRemindersEnabled = 'eq_canvas_reminders_enabled';
 
   // ─── Autenticación & Rol ────────────────────────────────────────────────────
   Future<void> saveAuthUser(AuthUser user) async {
@@ -97,6 +98,16 @@ class StorageService {
         }
       }
     } catch (_) {}
+  }
+
+  Future<void> saveCanvasRemindersEnabled(bool enabled) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyCanvasRemindersEnabled, enabled);
+  }
+
+  Future<bool> loadCanvasRemindersEnabled() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyCanvasRemindersEnabled) ?? true;
   }
 
   // ─── Health Metrics ─────────────────────────────────────────────────────────

@@ -1,4 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 import '../../features/tasks/models/task_model.dart';
 
 /// Servicio centralizado de Notificaciones Locales para Equilibra-U.
@@ -12,6 +14,7 @@ class NotificationService {
       FlutterLocalNotificationsPlugin();
 
   bool _isInitialized = false;
+  bool canvasRemindersEnabled = true;
 
   Future<void> init() async {
     if (_isInitialized) return;
@@ -31,6 +34,12 @@ class NotificationService {
       );
 
       await _notificationsPlugin.initialize(initSettings);
+
+      tz.initializeTimeZones();
+      try {
+        final lima = tz.getLocation('America/Lima');
+        tz.setLocalLocation(lima);
+      } catch (_) {}
 
       // Solicitar permisos en Android 13+
       final androidPlatform = _notificationsPlugin.resolvePlatformSpecificImplementation<
@@ -113,6 +122,77 @@ class NotificationService {
   }
 
   Future<void> scheduleTaskReminder(TaskModel task) async {
-    // Implementación detallada con zonedSchedule en Parte 3
+    await cancelTaskReminder(task.id);
+
+    final now = DateTime.now();
+    const androidDetails = AndroidNotificationDetails(
+      'equilibra_u_channel',
+      'Recordatorios de Bienestar & Estudio',
+      channelDescription:
+          'Alertas de tareas, pausas activas e hidratación estudiantil',
+      importance: Importance.high,
+      priority: Priority.high,
+    );
+    const details = NotificationDetails(
+      android: androidDetails,
+      iOS: DarwinNotificationDetails(),
+    );
+
+    if (task.isFromCanvas) {
+      if (!canvasRemindersEnabled) return;
+
+      // 1 día antes
+      final oneDayBefore = task.dueDate.subtract(const Duration(days: 1));
+      if (oneDayBefore.isAfter(now)) {
+        try {
+          final tzDate = tz.TZDateTime.from(oneDayBefore, tz.local);
+          await _notificationsPlugin.zonedSchedule(
+            taskIdToNotificationId(task.id, 1),
+            'Entrega Próxima en Canvas',
+            '${task.displayCourseName}: "${task.displayTitle}" vence en 1 día.',
+            tzDate,
+            details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        } catch (_) {}
+      }
+
+      // 3 horas antes
+      final threeHoursBefore = task.dueDate.subtract(const Duration(hours: 3));
+      if (threeHoursBefore.isAfter(now)) {
+        try {
+          final tzDate = tz.TZDateTime.from(threeHoursBefore, tz.local);
+          await _notificationsPlugin.zonedSchedule(
+            taskIdToNotificationId(task.id, 2),
+            'Entrega Próxima en Canvas',
+            '${task.displayCourseName}: "${task.displayTitle}" vence en 3 horas.',
+            tzDate,
+            details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        } catch (_) {}
+      }
+    } else {
+      final scheduledTime = task.dueDate.subtract(task.reminderOffset.duration);
+      if (scheduledTime.isAfter(now)) {
+        try {
+          final tzDate = tz.TZDateTime.from(scheduledTime, tz.local);
+          await _notificationsPlugin.zonedSchedule(
+            taskIdToNotificationId(task.id, 0),
+            'Recordatorio de Entrega',
+            '${task.displayCourseName}: "${task.displayTitle}" (${task.reminderOffset.label}).',
+            tzDate,
+            details,
+            androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        } catch (_) {}
+      }
+    }
   }
 }

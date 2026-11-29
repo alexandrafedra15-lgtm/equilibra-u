@@ -26,6 +26,7 @@ class AppState extends ChangeNotifier {
   AuthUser? currentUser;
   DateTime? lastCanvasSync;
   bool nameEditedByUser = false;
+  bool canvasRemindersEnabled = true;
 
   AppState() {
     healthMetrics = HealthMetrics();
@@ -67,6 +68,8 @@ class AppState extends ChangeNotifier {
       }
       await storage.loadHealthMetrics(healthMetrics);
       healthEntries = await storage.loadHealthEntries();
+      canvasRemindersEnabled = await storage.loadCanvasRemindersEnabled();
+      NotificationService().canvasRemindersEnabled = canvasRemindersEnabled;
       final savedTasks = await storage.loadTasks();
       if (savedTasks != null && savedTasks.isNotEmpty) {
         tasks = savedTasks;
@@ -302,6 +305,10 @@ class AppState extends ChangeNotifier {
           tasks.insert(0, cTask);
         }
 
+        if (cTask.status != TaskStatus.completada && !cTask.isHidden) {
+          NotificationService().scheduleTaskReminder(cTask);
+        }
+
         // Notificación si faltan < 24h para la entrega pendiente
         if (cTask.status != TaskStatus.completada && cTask.dueDate.isAfter(now)) {
           final diff = cTask.dueDate.difference(now);
@@ -344,7 +351,42 @@ class AppState extends ChangeNotifier {
   // Task Actions
   void addTask(TaskModel task) {
     tasks.insert(0, task);
+    if (task.status != TaskStatus.completada && !task.isHidden) {
+      NotificationService().scheduleTaskReminder(task);
+    }
     storage.saveTasks(tasks);
+    notifyListeners();
+  }
+
+  void updateTask(TaskModel task) {
+    final idx = tasks.indexWhere((t) => t.id == task.id);
+    if (idx != -1) {
+      tasks[idx] = task;
+      NotificationService().cancelTaskReminder(task.id);
+      if (task.status != TaskStatus.completada && !task.isHidden) {
+        NotificationService().scheduleTaskReminder(task);
+      }
+      storage.saveTasks(tasks);
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleCanvasReminders(bool enabled) async {
+    canvasRemindersEnabled = enabled;
+    NotificationService().canvasRemindersEnabled = enabled;
+    await storage.saveCanvasRemindersEnabled(enabled);
+    if (!enabled) {
+      for (final t in tasks.where((t) => t.isFromCanvas)) {
+        await NotificationService().cancelTaskReminder(t.id);
+      }
+    } else {
+      for (final t in tasks.where((t) =>
+          t.isFromCanvas &&
+          t.status != TaskStatus.completada &&
+          !t.isHidden)) {
+        await NotificationService().scheduleTaskReminder(t);
+      }
+    }
     notifyListeners();
   }
 

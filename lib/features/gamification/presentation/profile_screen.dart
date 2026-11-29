@@ -342,6 +342,37 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
 
+            // ── Recordatorios de Canvas ──────────────────────────────
+            FadeSlideIn(
+              index: 5,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.surface,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.notifications_active_outlined,
+                        color: AppTheme.textSecondary, size: 20),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Recordatorios de Canvas',
+                          style: Theme.of(context).textTheme.bodyMedium),
+                    ),
+                    Switch(
+                      value: appState.canvasRemindersEnabled,
+                      activeColor: AppTheme.primary,
+                      onChanged: (val) {
+                        appState.toggleCanvasReminders(val);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
             // ── Exportar ficha ────────────────────────────────────────
             FadeSlideIn(
               index: 6,

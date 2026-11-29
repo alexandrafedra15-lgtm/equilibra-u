@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/gamification/models/user_stats.dart';
 import '../../features/health/models/health_metrics.dart';
@@ -21,6 +22,10 @@ class StorageService {
   static const String _keyCanvasLastSync = 'eq_canvas_last_sync';
   static const String _keyNameEditedByUser = 'eq_name_edited_by_user';
   static const String _keyCanvasRemindersEnabled = 'eq_canvas_reminders_enabled';
+
+  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
+    aOptions: AndroidOptions(encryptedSharedPreferences: true),
+  );
 
   // ─── Autenticación & Rol ────────────────────────────────────────────────────
   Future<void> saveAuthUser(AuthUser user) async {
@@ -224,21 +229,37 @@ class StorageService {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyCanvasUrl, url);
-    if (token != null && token.isNotEmpty) {
-      await prefs.setString(_keyCanvasToken, token);
-    } else {
-      await prefs.remove(_keyCanvasToken);
-    }
     await prefs.setBool(_keyCanvasIsDemo, isDemo);
+
+    // Guardar token en almacenamiento seguro (nunca en SharedPreferences)
+    if (token != null && token.isNotEmpty) {
+      await _secureStorage.write(key: _keyCanvasToken, value: token);
+    } else {
+      await _secureStorage.delete(key: _keyCanvasToken);
+    }
+    // Asegurar limpieza de cualquier residuo previo en SharedPreferences
+    await prefs.remove(_keyCanvasToken);
   }
 
   Future<Map<String, dynamic>?> loadCanvasCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     final url = prefs.getString(_keyCanvasUrl);
     if (url == null || url.isEmpty) return null;
+
+    // Migración transparente: si existía en SharedPreferences, migrar a secureStorage y borrar de prefs
+    String? token = await _secureStorage.read(key: _keyCanvasToken);
+    if (prefs.containsKey(_keyCanvasToken)) {
+      final legacyToken = prefs.getString(_keyCanvasToken);
+      if (legacyToken != null && legacyToken.isNotEmpty) {
+        token ??= legacyToken;
+        await _secureStorage.write(key: _keyCanvasToken, value: legacyToken);
+      }
+      await prefs.remove(_keyCanvasToken);
+    }
+
     return {
       'url': url,
-      'token': prefs.getString(_keyCanvasToken),
+      'token': token,
       'isDemo': prefs.getBool(_keyCanvasIsDemo) ?? false,
     };
   }
@@ -246,9 +267,10 @@ class StorageService {
   Future<void> clearCanvasCredentials() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_keyCanvasUrl);
-    await prefs.remove(_keyCanvasToken);
     await prefs.remove(_keyCanvasIsDemo);
     await prefs.remove(_keyCanvasLastSync);
+    await prefs.remove(_keyCanvasToken);
+    await _secureStorage.delete(key: _keyCanvasToken);
   }
 
   Future<void> saveCanvasLastSync(DateTime dt) async {

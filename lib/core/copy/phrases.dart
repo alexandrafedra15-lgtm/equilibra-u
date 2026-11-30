@@ -1,6 +1,17 @@
 class AppPhrases {
   AppPhrases._();
 
+  static String plantTap(int level) {
+    if (level <= 1) return 'Hola, creceremos paso a paso';
+    const phrases = [
+      'Cada pequeño avance cuenta',
+      'Crecer también es descansar',
+      'Un paso a la vez',
+      'Sigue cuidando tu equilibrio',
+    ];
+    return phrases[DateTime.now().millisecondsSinceEpoch % phrases.length];
+  }
+
   static int _daySeed([DateTime? date]) {
     final now = date ?? DateTime.now();
     return DateTime(now.year, now.month, now.day)
@@ -8,7 +19,8 @@ class AppPhrases {
         .inDays;
   }
 
-  static String _pickDaily(List<String> options, [int offset = 0, DateTime? date]) {
+  static String _pickDaily(List<String> options,
+      [int offset = 0, DateTime? date]) {
     final seed = (_daySeed(date) + offset).abs();
     return options[seed % options.length];
   }

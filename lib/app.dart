@@ -55,6 +55,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
   bool _initialized = false;
   bool _isOnboardingDone = false;
+  bool _disableAnimations = false;
   Timer? _staticTimer;
 
   @override
@@ -70,7 +71,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
     _symbolScale = Tween<double>(begin: 0.6, end: 1.0).animate(
       CurvedAnimation(
         parent: _controller,
-        curve: const Interval(0.00, 0.45, curve: Curves.easeOutCubic),
+        curve: const Interval(0.00, 0.45, curve: Curves.easeOutBack),
       ),
     );
     _symbolFade = Tween<double>(begin: 0.0, end: 1.0).animate(
@@ -124,9 +125,9 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
   }
 
   Future<void> _startSplashFlow() async {
-    final disableAnimations = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _disableAnimations = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
-    if (disableAnimations) {
+    if (_disableAnimations) {
       _controller.value = 1.0;
       _staticTimer = Timer(const Duration(milliseconds: 600), _navigateToNextScreen);
     } else {
@@ -148,10 +149,14 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 400),
+        transitionDuration: _disableAnimations
+            ? Duration.zero
+            : const Duration(milliseconds: 400),
         pageBuilder: (context, animation, secondaryAnimation) => targetScreen,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
+          return _disableAnimations
+              ? child
+              : FadeTransition(opacity: animation, child: child);
         },
       ),
     );

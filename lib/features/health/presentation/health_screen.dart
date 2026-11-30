@@ -25,7 +25,11 @@ class _HealthScreenState extends State<HealthScreen>
 
   String? _floatingWaterText;
   String? _floatingExerciseText;
+  int _waterBadgeId = 0;
+  int _exerciseBadgeId = 0;
+  int? _pulsingWaterIndex;
   bool _showCelebration = false;
+  bool _goalsInitialized = false;
   static final Set<String> _celebratedToday = {};
   double _lastSleepStep = 0.0;
   HealthEntry? _lastEntry;
@@ -46,11 +50,40 @@ class _HealthScreenState extends State<HealthScreen>
     ]).animate(CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut));
 
     _lastSleepStep = widget.appState.healthMetrics.sleepHoursLastNight;
+    widget.appState.addListener(_onAppStateChanged);
+    _markGoalsAlreadyMet();
+  }
+
+  void _onAppStateChanged() {
+    _markGoalsAlreadyMet();
+    if (mounted) setState(() {});
+  }
+
+  void _markGoalsAlreadyMet() {
+    if (_goalsInitialized || !widget.appState.isInitialized) return;
+    final metrics = widget.appState.healthMetrics;
+    final today = DateTime.now();
+    final dayKey = '${today.year}-${today.month}-${today.day}';
+    if (metrics.waterGlassesTarget > 0 &&
+        metrics.waterGlassesCurrent >= metrics.waterGlassesTarget) {
+      _celebratedToday.add('${dayKey}_water');
+    }
+    if (metrics.sleepHoursTarget > 0 &&
+        metrics.sleepHoursLastNight >= metrics.sleepHoursTarget) {
+      _celebratedToday.add('${dayKey}_sleep');
+    }
+    if (metrics.exerciseMinutesTarget > 0 &&
+        metrics.exerciseMinutesCurrent >= metrics.exerciseMinutesTarget) {
+      _celebratedToday.add('${dayKey}_exercise');
+    }
+    _lastSleepStep = metrics.sleepHoursLastNight;
+    _goalsInitialized = true;
   }
 
   @override
   void dispose() {
     _undoTimer?.cancel();
+    widget.appState.removeListener(_onAppStateChanged);
     _pulseCtrl.dispose();
     super.dispose();
   }
@@ -58,13 +91,14 @@ class _HealthScreenState extends State<HealthScreen>
   void _onWaterTap() {
     AppHaptics.light();
     final entry = widget.appState.addWaterGlass();
+    if (entry == null) return;
     _pulseCtrl.forward(from: 0);
 
-    if (entry != null) {
-      _showUndo(entry);
-    }
+    _showUndo(entry);
 
     setState(() {
+      _pulsingWaterIndex = widget.appState.healthMetrics.waterGlassesCurrent - 1;
+      _waterBadgeId++;
       _floatingWaterText = '+1';
     });
 
@@ -72,10 +106,15 @@ class _HealthScreenState extends State<HealthScreen>
   }
 
   void _onRemoveWaterTap() {
+    if (widget.appState.healthMetrics.waterGlassesCurrent <= 0) return;
     AppHaptics.light();
     widget.appState.removeLastWaterGlass();
+    _pulseCtrl.stop();
+    _pulseCtrl.value = 0;
     _undoTimer?.cancel();
     setState(() {
+      _pulsingWaterIndex = null;
+      _waterBadgeId++;
       _showUndoBar = false;
       _lastEntry = null;
       _floatingWaterText = '-1';
@@ -88,6 +127,7 @@ class _HealthScreenState extends State<HealthScreen>
     _showUndo(entry);
 
     setState(() {
+      _exerciseBadgeId++;
       _floatingExerciseText = '+${minutes}m';
     });
 
@@ -133,20 +173,24 @@ class _HealthScreenState extends State<HealthScreen>
   }
 
   void _checkGoals() {
+    if (!_goalsInitialized) return;
     final metrics = widget.appState.healthMetrics;
     final today = DateTime.now();
     final dayKey = '${today.year}-${today.month}-${today.day}';
 
     bool shouldCelebrate = false;
-    if (metrics.waterGlassesCurrent >= metrics.waterGlassesTarget &&
+    if (metrics.waterGlassesTarget > 0 &&
+        metrics.waterGlassesCurrent >= metrics.waterGlassesTarget &&
         !_celebratedToday.contains('${dayKey}_water')) {
       _celebratedToday.add('${dayKey}_water');
       shouldCelebrate = true;
-    } else if (metrics.sleepHoursLastNight >= metrics.sleepHoursTarget &&
+    } else if (metrics.sleepHoursTarget > 0 &&
+        metrics.sleepHoursLastNight >= metrics.sleepHoursTarget &&
         !_celebratedToday.contains('${dayKey}_sleep')) {
       _celebratedToday.add('${dayKey}_sleep');
       shouldCelebrate = true;
-    } else if (metrics.exerciseMinutesCurrent >= metrics.exerciseMinutesTarget &&
+    } else if (metrics.exerciseMinutesTarget > 0 &&
+        metrics.exerciseMinutesCurrent >= metrics.exerciseMinutesTarget &&
         !_celebratedToday.contains('${dayKey}_exercise')) {
       _celebratedToday.add('${dayKey}_exercise');
       shouldCelebrate = true;
@@ -264,8 +308,7 @@ class _HealthScreenState extends State<HealthScreen>
                               children: List.generate(metrics.waterGlassesTarget, (i) {
                                 final filled = i < metrics.waterGlassesCurrent;
                                 final isLastFilled = i == metrics.waterGlassesCurrent - 1;
-                                final isJustFilled = i == metrics.waterGlassesCurrent - 1;
-                                final scale = (isJustFilled && _pulseCtrl.isAnimating)
+                                final scale = (i == _pulsingWaterIndex && _pulseCtrl.isAnimating)
                                     ? _pulseAnim.value
                                     : 1.0;
                                 return GestureDetector(
@@ -275,7 +318,11 @@ class _HealthScreenState extends State<HealthScreen>
                                   child: Transform.scale(
                                     scale: scale,
                                     child: TweenAnimationBuilder<double>(
-                                      tween: Tween<double>(begin: 0.0, end: filled ? 1.0 : 0.0),
+                                      key: ValueKey('water-drop-$i'),
+                                      tween: Tween<double>(
+                                        begin: filled ? 1.0 : 0.0,
+                                        end: filled ? 1.0 : 0.0,
+                                      ),
                                       duration: const Duration(milliseconds: 350),
                                       curve: Curves.easeOutCubic,
                                       builder: (context, fillProgress, _) {
@@ -344,7 +391,7 @@ class _HealthScreenState extends State<HealthScreen>
                               Positioned(
                                 top: -20,
                                 child: _FloatingBadge(
-                                  key: UniqueKey(),
+                                  key: ValueKey(_waterBadgeId),
                                   text: _floatingWaterText!,
                                   onEnd: () {
                                     if (mounted) setState(() => _floatingWaterText = null);
@@ -451,10 +498,12 @@ class _HealthScreenState extends State<HealthScreen>
                           ),
                           child: Slider(
                             value: metrics.sleepHoursLastNight,
-                            min: 3.0,
+                            min: 0.0,
                             max: 12.0,
-                            divisions: 18,
-                            label: '${metrics.sleepHoursLastNight}h',
+                            divisions: 24,
+                            label: metrics.sleepHoursLastNight == 0
+                                ? 'Sin registrar'
+                                : '${metrics.sleepHoursLastNight}h',
                             onChanged: _onSleepChanged,
                           ),
                         ),
@@ -539,7 +588,7 @@ class _HealthScreenState extends State<HealthScreen>
                               Positioned(
                                 top: -24,
                                 child: _FloatingBadge(
-                                  key: UniqueKey(),
+                                  key: ValueKey(_exerciseBadgeId),
                                   text: _floatingExerciseText!,
                                   onEnd: () {
                                     if (mounted) setState(() => _floatingExerciseText = null);

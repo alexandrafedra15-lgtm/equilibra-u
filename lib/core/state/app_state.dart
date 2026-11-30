@@ -27,6 +27,7 @@ class AppState extends ChangeNotifier {
   DateTime? lastCanvasSync;
   bool nameEditedByUser = false;
   bool canvasRemindersEnabled = true;
+  int _canvasGeneration = 0;
 
   AppState() {
     healthMetrics = HealthMetrics();
@@ -71,11 +72,11 @@ class AppState extends ChangeNotifier {
       canvasRemindersEnabled = await storage.loadCanvasRemindersEnabled();
       NotificationService().canvasRemindersEnabled = canvasRemindersEnabled;
       final savedTasks = await storage.loadTasks();
-      if (savedTasks != null && savedTasks.isNotEmpty) {
+      if (savedTasks != null) {
         tasks = savedTasks;
       }
       final savedSchedule = await storage.loadSchedule();
-      if (savedSchedule != null && savedSchedule.isNotEmpty) {
+      if (savedSchedule != null) {
         scheduleBlocks = savedSchedule;
       }
       isInitialized = true;
@@ -107,10 +108,18 @@ class AppState extends ChangeNotifier {
     // Migrar hash antiguo (sin salt embebido) a formato nuevo
     if (!savedUser.passwordHash.contains(':')) {
       final newHash = SecurityUtils.hashPassword(password);
-      currentUser = savedUser.copyWith(passwordHash: newHash);
+      currentUser = savedUser.copyWith(
+        passwordHash: newHash,
+        role: StudentRole.local,
+        isCanvasConnected: false,
+      );
       await storage.saveAuthUser(currentUser!);
     } else {
-      currentUser = savedUser;
+      currentUser = savedUser.copyWith(
+        role: StudentRole.local,
+        isCanvasConnected: false,
+      );
+      await storage.saveAuthUser(currentUser!);
     }
 
     userStats.studentName = currentUser!.studentName;
@@ -133,6 +142,8 @@ class AppState extends ChangeNotifier {
         savedUser.passwordHash.isNotEmpty) {
       return false;
     }
+
+    await clearAllLocalData();
 
     final hash = SecurityUtils.hashPassword(password);
 
@@ -173,21 +184,71 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> logout() async {
-    currentUser = null;
-    await storage.clearAuthUser();
+    final accountUser = await storage.loadAuthUser();
+    final hadCanvasName = canvasService.isConnected ||
+        (currentUser?.isCanvasConnected ?? false);
+    _canvasGeneration++;
+    final canvasTasks = await storage.clearCanvasData();
+    tasks.removeWhere((task) => task.isFromCanvas);
+    await NotificationService().cancelCanvasReminders(canvasTasks);
+    canvasService.disconnect();
+    lastCanvasSync = null;
+    if (accountUser != null && accountUser.passwordHash.isNotEmpty) {
+      final accountName = hadCanvasName && !nameEditedByUser
+          ? accountUser.username
+          : accountUser.studentName;
+      if (hadCanvasName && !nameEditedByUser) {
+        userStats.studentName = accountName;
+      }
+      await storage.saveAuthUser(accountUser.copyWith(
+        studentName: accountName,
+        role: StudentRole.invitado,
+        isCanvasConnected: false,
+      ));
+    }
+    if (hadCanvasName && !nameEditedByUser) {
+      await storage.saveUserStats(userStats);
+    }
+    _resetCanvasAchievement();
+    currentUser = AuthUser.guest();
     notifyListeners();
   }
 
-  /// Borra todos los datos locales (para "olvidé mi contraseña").
+  Future<void> clearCanvasData() async {
+    _canvasGeneration++;
+    final canvasTasks = await storage.clearCanvasData();
+    tasks.removeWhere((task) => task.isFromCanvas);
+    await NotificationService().cancelCanvasReminders(canvasTasks);
+    canvasService.disconnect();
+    lastCanvasSync = null;
+    _resetCanvasAchievement();
+    notifyListeners();
+  }
+
+  void _resetCanvasAchievement() {
+    for (final achievement in userStats.achievements) {
+      if (achievement.id == 'canvas_sync') achievement.isUnlocked = false;
+    }
+  }
+
+  /// Borra todos los datos de cuenta local, incluida la sesión de Canvas.
   Future<void> clearAllLocalData() async {
-    currentUser = null;
+    _canvasGeneration++;
+    await NotificationService().cancelAll();
     await storage.clearAllData();
+    canvasService.disconnect();
+    currentUser = null;
     healthMetrics = HealthMetrics();
     healthEntries = [];
     userStats = UserStats(achievements: UserStats.initialAchievements);
+    userStats.studentName = 'Invitado';
     tasks = [];
     scheduleBlocks = [];
     lastCanvasSync = null;
+    nameEditedByUser = false;
+    canvasRemindersEnabled = true;
+    NotificationService().canvasRemindersEnabled = true;
+    isSyncingCanvas = false;
     notifyListeners();
   }
 
@@ -269,6 +330,7 @@ class AppState extends ChangeNotifier {
 
     try {
       await canvasService.connect(domain: domain, token: token, demo: demo);
+      _canvasGeneration++;
       await storage.saveCanvasCredentials(
         url: canvasService.baseUrl,
         token: token,
@@ -322,6 +384,7 @@ class AppState extends ChangeNotifier {
 
   Future<void> syncCanvasData({bool background = false}) async {
     if (!canvasService.isConnected) return;
+    final generation = _canvasGeneration;
     if (!background) {
       isSyncingCanvas = true;
       notifyListeners();
@@ -329,6 +392,7 @@ class AppState extends ChangeNotifier {
 
     try {
       final canvasTasks = await canvasService.fetchAssignmentsAsTasks();
+      if (generation != _canvasGeneration || !canvasService.isConnected) return;
       final now = DateTime.now();
 
       // Merge canvas tasks preserving local completion status
@@ -390,9 +454,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> disconnectCanvas() async {
-    canvasService.disconnect();
-    await storage.clearCanvasCredentials();
-    lastCanvasSync = null;
+    await clearCanvasData();
     if (currentUser != null) {
       currentUser = currentUser!.copyWith(
         isCanvasConnected: false,

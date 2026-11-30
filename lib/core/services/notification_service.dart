@@ -124,6 +124,21 @@ class NotificationService {
     } catch (_) {}
   }
 
+  Future<void> cancelCanvasReminders(Iterable<TaskModel> tasks) async {
+    for (final task in tasks) {
+      if (task.isFromCanvas) await cancelTaskReminder(task.id);
+    }
+    try {
+      await _notificationsPlugin.cancel(102);
+    } catch (_) {}
+  }
+
+  Future<void> cancelAll() async {
+    try {
+      await _notificationsPlugin.cancelAll();
+    } catch (_) {}
+  }
+
   Future<void> scheduleTaskReminder(TaskModel task) async {
     await cancelTaskReminder(task.id);
 

@@ -50,10 +50,36 @@ class StorageService {
     await prefs.remove(_keyAuthUser);
   }
 
-  /// Borra todos los datos locales (para "olvidé mi contraseña").
+  /// Borra credenciales y tareas importadas desde Canvas.
+  Future<List<TaskModel>> clearCanvasData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_keyCanvasUrl);
+    await prefs.remove(_keyCanvasIsDemo);
+    await prefs.remove(_keyCanvasLastSync);
+    await prefs.remove(_keyCanvasToken);
+    await _secureStorage.deleteAll();
+    final tasks = await loadTasks() ?? <TaskModel>[];
+    final canvasTasks = tasks.where((task) => task.isFromCanvas).toList();
+    final localTasks = tasks.where((task) => !task.isFromCanvas).toList();
+    await saveTasks(localTasks);
+    return canvasTasks;
+  }
+
+  /// Borra datos de cuenta y conserva solo preferencias propias del dispositivo.
   Future<void> clearAllData() async {
     final prefs = await SharedPreferences.getInstance();
+    final onboardingDone = prefs.getBool(_keyOnboardingDone);
+    final soundEnabled = prefs.getBool('upad_sound_enabled');
     await prefs.clear();
+    if (onboardingDone != null) {
+      await prefs.setBool(_keyOnboardingDone, onboardingDone);
+    }
+    if (soundEnabled != null) {
+      await prefs.setBool('upad_sound_enabled', soundEnabled);
+    }
+    await prefs.setString(_keyTasks, jsonEncode(<dynamic>[]));
+    await prefs.setString(_keySchedule, jsonEncode(<dynamic>[]));
+    await prefs.setString(_keyHealthEntries, jsonEncode(<dynamic>[]));
     await _secureStorage.deleteAll();
   }
 

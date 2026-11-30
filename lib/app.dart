@@ -140,7 +140,9 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
     final Widget targetScreen = !_isOnboardingDone
         ? OnboardingScreen(appState: widget.appState)
-        : (widget.appState.currentUser != null
+        : (widget.appState.currentUser != null &&
+                (!widget.appState.currentUser!.isGuest ||
+                    widget.appState.currentUser!.passwordHash.isEmpty)
             ? MainScaffold(appState: widget.appState)
             : LoginScreen(appState: widget.appState));
 

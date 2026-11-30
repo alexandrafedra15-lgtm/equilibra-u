@@ -1,199 +1,150 @@
 # MODELO ENTIDAD-RELACIÓN (MER) Y COLECCIONES
-## Proyecto Final: Equilibra-U (Gestión Académica & Bienestar Estudiantil)
-**Curso:** Aplicaciones Móviles Multiplataforma  
-**Entrega:** Semana 16  
 
----
+## Proyecto Final: Equilibra-U (Gestión Académica y Bienestar Estudiantil)
 
-### 1. Modelo Entidad-Relación (Relacional Conceptual)
+### 1. Modelo entidad-relación conceptual
+
+La aplicación está pensada para una cuenta estudiantil local por dispositivo. El siguiente diagrama representa las entidades de la app y sus relaciones conceptuales; no representa tablas ni claves foráneas implementadas en una base relacional. La persistencia real usa documentos JSON en `SharedPreferences` y un token aislado en `flutter_secure_storage`.
 
 ```mermaid
 erDiagram
-    USUARIO_ESTUDIANTE ||--o{ TAREA_ENTREGA : "gestiona"
-    USUARIO_ESTUDIANTE ||--o{ BLOQUE_HORARIO : "organiza"
-    USUARIO_ESTUDIANTE ||--|| METRICAS_SALUD : "registra metas de"
-    USUARIO_ESTUDIANTE ||--o{ ENTRADA_HABITO : "registra historial"
-    USUARIO_ESTUDIANTE ||--o{ LOGRO_ESTUDIANTE : "desbloquea"
-    USUARIO_ESTUDIANTE ||--o| CONEXION_CANVAS : "vincula LMS"
-    USUARIO_ESTUDIANTE ||--|| PREFERENCIAS : "configura"
-    CURSO ||--o{ TAREA_ENTREGA : "contiene"
-    CURSO ||--o{ BLOQUE_HORARIO : "imparte en"
+    CUENTA_LOCAL ||--|| ESTADISTICAS : "mantiene"
+    CUENTA_LOCAL ||--o{ TAREA : "gestiona"
+    CUENTA_LOCAL ||--o{ BLOQUE_HORARIO : "organiza"
+    CUENTA_LOCAL ||--|| METRICAS_SALUD : "registra"
+    CUENTA_LOCAL ||--o{ ENTRADA_HABITO : "registra"
+    CUENTA_LOCAL ||--o| CONEXION_CANVAS : "puede vincular"
+    DISPOSITIVO ||--|| PREFERENCIAS : "mantiene"
+    CONEXION_CANVAS }o--o{ TAREA : "importa"
 
-    USUARIO_ESTUDIANTE {
-        string email PK "Correo del estudiante (identificador único de sesión)"
-        string student_name "Nombre completo o de pantalla"
-        string university "Institución / Universidad"
-        string career "Carrera profesional"
-        string current_semester "Semestre o ciclo actual"
-        string role "Rol: invitado | institucional"
-        string password_hash "Hash criptográfico SHA-256 (nunca texto plano)"
-        int current_xp "Experiencia total acumulada"
-        int study_streak_days "Racha de días de estudio consecutivo"
-        datetime created_at "Fecha y hora de registro"
+    CUENTA_LOCAL {
+        string username "Identificador local"
+        string studentName "Nombre de pantalla"
+        string university "Institución, opcional"
+        int role "invitado, local o institucional"
+        string passwordHash "SHA-256:salt; no es contraseña en claro"
+        boolean isCanvasConnected "Estado de conexión Canvas"
+        datetime createdAt "Fecha de creación"
     }
 
-    TAREA_ENTREGA {
-        string id PK "Identificador único local (milisegundos) o provisto por Canvas"
-        string user_email FK "Referencia al estudiante propietario"
-        string course_name FK "Nombre o código de curso referenciado"
-        string title "Título de la entrega o tarea"
-        string description "Detalles o instrucciones de la tarea"
-        datetime due_date "Fecha y hora límite de entrega (formato ISO)"
-        int priority "Prioridad: 0 (baja), 1 (media), 2 (alta)"
-        int status "Estado: 0 (pendiente), 1 (en progreso), 2 (completada)"
-        boolean is_from_canvas "Bandera de origen sincronizado con Canvas LMS"
-        string canvas_url "Enlace web directo a la entrega en Canvas (opcional)"
-        int xp_reward "Recompensa en XP otorgada al completarla"
-        boolean is_hidden "Bandera de oculta (no vuelve a aparecer al sincronizar Canvas)"
-        boolean has_specific_time "Indica si tiene hora asignada o solo fecha"
-        int reminder_offset "Anticipación de alerta (0: exacto, 1: 30m, 2: 1h, 3: 1d)"
+    ESTADISTICAS {
+        string studentName "Nombre de pantalla"
+        string university "Institución"
+        string career "Carrera"
+        string currentSemester "Ciclo o semestre"
+        int currentXp "XP acumulado"
+        int currentLevel "Nivel serializado, derivado del XP"
+        int studyStreakDays "Racha de estudio"
+        string[] unlockedAchievementIds "IDs de logros desbloqueados"
     }
 
-    CURSO {
-        string id PK "ID provisto por Canvas o generado localmente"
-        string name "Nombre formal de la materia o asignatura"
-        string course_code "Código abreviado (ej: CS-201, MAT-301)"
-        int color_value "Color asociado al curso (valor entero ARGB)"
+    TAREA {
+        string id PK "ID local o recibido de Canvas"
+        string title "Título"
+        string description "Descripción"
+        string courseName "Nombre de curso como texto, no FK"
+        datetime dueDate "Fecha límite"
+        int priority "Índice de TaskPriority"
+        int status "Índice de TaskStatus"
+        boolean isFromCanvas "Origen Canvas"
+        string canvasUrl "Enlace opcional"
+        int xpReward "Recompensa XP"
+        boolean isHidden "Oculta"
+        boolean hasSpecificTime "Tiene hora específica"
+        int reminderOffset "Índice de TaskReminderOffset"
     }
 
     BLOQUE_HORARIO {
-        string id PK "Identificador único del bloque de horario"
-        string user_email FK "Referencia al estudiante propietario"
-        int day_index "Día de la semana (0: Lun, ..., 6: Dom)"
-        string title "Materia o actividad académica"
-        string location "Aula física, pabellón o enlace virtual"
-        string start_time "Hora de inicio en formato 24h (HH:mm)"
-        string end_time "Hora de fin en formato 24h (HH:mm)"
-        int block_type "Tipo: 0 (clase), 1 (estudio), 2 (ejercicio), 3 (descanso)"
-        int color_value "Código de color en formato entero ARGB"
+        string id PK "ID del bloque"
+        int dayIndex "Día de semana, lunes 0 a domingo 6"
+        string title "Materia o actividad"
+        string location "Ubicación o enlace, opcional"
+        string startTime "Hora HH:mm"
+        string endTime "Hora HH:mm"
+        int type "Índice de ScheduleType"
+        int color "Valor ARGB"
     }
 
     METRICAS_SALUD {
-        string user_email PK,FK "Referencia 1:1 con el estudiante"
-        int water_current "Vasos de agua consumidos hoy"
-        int water_target "Meta diaria de hidratación (vasos)"
-        float sleep_hours "Horas dormidas registradas"
-        float sleep_target "Meta diaria de descanso (horas)"
-        int exercise_minutes "Minutos de actividad física hoy"
-        int exercise_target "Meta diaria de ejercicio (minutos)"
-        int health_streak_days "Días consecutivos cumpliendo objetivos de salud"
+        int waterGlassesCurrent "Vasos actuales"
+        int waterGlassesTarget "Meta de vasos"
+        double sleepHoursLastNight "Horas registradas"
+        double sleepHoursTarget "Meta de sueño"
+        int exerciseMinutesCurrent "Minutos actuales"
+        int exerciseMinutesTarget "Meta de ejercicio"
+        int healthStreakDays "Racha de salud"
     }
 
     ENTRADA_HABITO {
-        string id PK "Identificador de registro (ej: water_timestamp, exercise_timestamp)"
-        string user_email FK "Referencia al estudiante"
-        string type "Tipo de hábito: water | exercise"
-        int amount "Cantidad registrada (1 vaso, X minutos)"
-        int xp_awarded "Puntos XP otorgados por el registro (para revertir en deshacer)"
-        datetime timestamp "Fecha y hora del registro"
-    }
-
-    LOGRO_ESTUDIANTE {
-        string id PK "Identificador único del logro (ej: first_task, streak_3, canvas_sync)"
-        string user_email FK "Referencia al estudiante"
-        string title "Título del logro"
-        string description "Criterio de desbloqueo"
-        string icon "Nombre del recurso o ícono representativo"
-        boolean is_unlocked "Estado de desbloqueo"
+        string id PK "ID de registro"
+        string type "water o exercise"
+        int amount "Cantidad registrada"
+        int xpAwarded "XP asociado"
+        datetime timestamp "Fecha y hora ISO 8601"
     }
 
     CONEXION_CANVAS {
-        string user_email PK,FK "Referencia al estudiante vinculado"
-        string base_url "URL o dominio de la instancia Canvas (ej: canvas.instructure.com)"
-        boolean is_demo_mode "Indica si se encuentra en modo demostración con mocks"
-        datetime last_sync "Fecha y hora de la última sincronización exitosa"
-        string connected_user_name "Nombre del estudiante reportado por la API"
+        string baseUrl "Servidor Canvas"
+        boolean isDemo "Modo de demostración"
+        datetime lastSync "Última sincronización"
+    }
+
+    DISPOSITIVO {
+        string id "Dispositivo local"
     }
 
     PREFERENCIAS {
-        string user_email PK,FK "Referencia al estudiante"
-        boolean onboarding_done "Indica si se completó la introducción inicial"
-        boolean sound_enabled "Interruptor global de sonidos de la app"
-        boolean canvas_reminders_enabled "Interruptor para recordatorios automáticos de Canvas (1d y 3h antes)"
-        boolean name_edited_by_user "Bandera para no sobreescribir el nombre con Canvas"
+        boolean onboardingDone "eq_onboarding_done"
+        boolean usageTourDone "eq_tour_done"
+        boolean soundEnabled "upad_sound_enabled"
+        boolean canvasRemindersEnabled "eq_canvas_reminders_enabled"
+        boolean nameEditedByUser "eq_name_edited_by_user"
     }
 ```
 
----
+`CUENTA_LOCAL` y las colecciones no contienen `user_email` ni referencias FK: el estado pertenece a la instalación local. `courseName` es texto en `TaskModel`; `CanvasCourse` y `CanvasAssignment` son modelos de respuesta en memoria, no colecciones persistidas. Los logros tienen definiciones estáticas en `UserStats.initialAchievements`; se persisten sus IDs desbloqueados dentro de `eq_user_stats`, no como registros independientes.
 
 ### 2. Persistencia y APIs
 
-> **Aclaración de Arquitectura y Seguridad:**  
-> La persistencia de datos en Equilibra-U es **completamente local basada en documentos JSON** serializados en almacenamiento clave-valor (`SharedPreferences`). **No se utiliza SQLite ni bases relacionales SQL tradicionales en el cliente.** Cada colección o entidad principal se almacena como una estructura serializada (objeto o lista) bajo una clave específica.  
-> **Excepción de Seguridad Crítica:** El token de acceso de Canvas **NO se almacena en SharedPreferences**; se almacena de forma aislada y cifrada en el **almacenamiento seguro del sistema (`flutter_secure_storage` con Android KeyStore / EncryptedSharedPreferences)**. Además, el `AndroidManifest.xml` tiene configurado `android:allowBackup="false"` para evitar que el token sea extraído mediante copias de respaldo del sistema operativo.
+La persistencia de la app es local y basada en documentos JSON serializados como valores clave-valor en `SharedPreferences`. No se utiliza SQLite, una base relacional ni un backend propio.
 
-#### 2.1 Claves de Almacenamiento y Mapeo de Colecciones
+#### 2.1 Colecciones persistidas en SharedPreferences
 
-##### A. Almacenamiento Seguro Cifrado (`flutter_secure_storage` - Android KeyStore)
-| Clave | Tipo | Entidad | Descripción de Seguridad |
-|---|---|---|---|
-| `eq_canvas_token` | String (Cifrado) | `Conexión Canvas` | Token de acceso OAuth/Bearer Canvas. Cifrado con AES/RSA respaldado por hardware en Android KeyStore. Nunca se guarda en texto plano ni en SharedPreferences. |
+| Clave | Formato y contenido real |
+|---|---|
+| `eq_auth_user` | JSON de `AuthUser`: `username`, `studentName`, `university`, `role`, `passwordHash`, `isCanvasConnected`, `createdAt`. |
+| `eq_user_stats` | JSON de `UserStats`: perfil, XP, nivel, racha y lista `unlockedAchievementIds`. |
+| `eq_tasks` | Lista JSON de `TaskModel`, incluyendo `isFromCanvas`, `isHidden`, `status` y recordatorio. |
+| `eq_schedule` | Lista JSON de `ScheduleBlock`. |
+| `eq_health_metrics` | JSON de métricas de agua, sueño, ejercicio y racha de salud. |
+| `eq_health_entries` | Lista JSON de entradas de hábito para historial y deshacer. |
+| `eq_canvas_url` | URL base de Canvas. |
+| `eq_canvas_is_demo` | Booleano del modo demo. |
+| `eq_canvas_last_sync` | Fecha ISO 8601 de la última sincronización. |
+| `eq_canvas_reminders_enabled` | Preferencia para recordatorios de tareas Canvas. |
+| `eq_name_edited_by_user` | Evita sobrescribir con Canvas un nombre editado. |
+| `eq_tour_done` | Estado de la guía de uso por cuenta. |
+| `eq_onboarding_done` | Preferencia de bienvenida del dispositivo. |
+| `upad_sound_enabled` | Preferencia de sonido del dispositivo. |
 
-##### B. Almacenamiento Local en Documentos JSON (`SharedPreferences`)
-| Clave en SharedPreferences | Tipo de Dato | Colección / Entidad Representada | Descripción |
-|---|---|---|---|
-| `eq_auth_user` | String (JSON) | `Usuario` (`AuthUser`) | Datos de sesión, perfil institucional, rol y hash SHA-256 de contraseña. |
-| `eq_user_stats` | String (JSON) | `Estadísticas` y `Logros` (`UserStats`) | XP acumulado, racha de estudio y lista de logros (`UserAchievement`). |
-| `eq_tasks` | String (JSON List) | `Tareas` (`List<TaskModel>`) | Lista completa de entregas/tareas con id de Canvas, horas y bandera `isHidden`. |
-| `eq_schedule` | String (JSON List) | `Bloques de Horario` (`List<ScheduleBlock>`) | Cronograma semanal de clases, sesiones de estudio y descansos. |
-| `eq_health_metrics` | String (JSON) | `Métricas de Salud` (`HealthMetrics`) | Metas y valores diarios acumulados de agua, sueño y ejercicio. |
-| `eq_health_entries` | String (JSON List) | `Entradas de Hábitos` (`List<HealthEntry>`) | Historial de registros del día (id, tipo, cantidad, XP dado) para permitir deshacer. |
-| `eq_canvas_url` | String | `Conexión Canvas` | URL normalizada del servidor institucional Canvas LMS. |
-| `eq_canvas_is_demo` | Boolean | `Conexión Canvas` | Bandera de modo demo (activa datos simulados si es true). |
-| `eq_canvas_last_sync` | String (ISO 8601) | `Conexión Canvas` | Marca de tiempo de la última sincronización ejecutada. |
-| `eq_canvas_reminders_enabled` | Boolean | `Preferencias` | Activa/desactiva recordatorios a 1 día y 3 horas antes de vencer entregas Canvas. |
-| `eq_name_edited_by_user` | Boolean | `Preferencias` | Evita que Canvas reemplace el nombre si el estudiante lo modificó manualmente. |
-| `eq_onboarding_done` | Boolean | `Preferencias` | Flag para omitir el flujo de bienvenida en arranques posteriores. |
-| `upad_sound_enabled` | Boolean | `Preferencias` | Interruptor del servicio de audio sintetizado (`AppSound`). |
+El nivel también se serializa, aunque puede calcularse desde el XP. El catálogo y los textos de logros no se guardan como colección; son estáticos en código. Al crear una cuenta, la app reinicia los datos de cuenta y notificaciones; conserva `eq_onboarding_done` y `upad_sound_enabled`.
 
-> **Nota de Seguridad sobre Token Canvas:**  
-> En la documentación del MER y esquemas exportados se expone únicamente la metadata de la conexión (`base_url`, `is_demo_mode`, `last_sync`); **el valor del token de Canvas nunca se expone en diagramas ni modelos de entidad ni en logs**.
+#### 2.2 Token de Canvas y seguridad de almacenamiento
 
----
+El token se escribe en `flutter_secure_storage` bajo `eq_canvas_token`; no se guarda como valor válido en `SharedPreferences`. En Android, el servicio se configura con `AndroidOptions(encryptedSharedPreferences: true)` y `android:allowBackup="false"`. La carga también elimina un token legado de preferencias después de migrarlo. El modelo y los logs no incluyen el valor del token.
 
-#### 2.2 Endpoints de Canvas LMS Integrados
+La contraseña local se almacena como digest SHA-256 combinado con salt aleatorio de 16 bytes (`hash:salt`). La comparación de digest recorre los caracteres en tiempo constante cuando las longitudes coinciden. No se almacena la contraseña en claro.
 
-La aplicación consume la API REST v1 de Canvas mediante cliente HTTP con cabecera `Authorization: Bearer <token>`:
+#### 2.3 Endpoints de Canvas LMS
 
-1. **Perfil de Usuario:**
-   - **Endpoint:** `GET /api/v1/users/self`
-   - **Propósito:** Valida el token y obtiene el nombre oficial del estudiante (`short_name` o `name`).
-2. **Cursos Activos:**
-   - **Endpoint:** `GET /api/v1/courses?enrollment_state=active&per_page=50`
-   - **Propósito:** Lista las asignaturas matriculadas para asociar entregas y paletas de color.
-3. **Entregas y Asignaciones:**
-   - **Endpoint:** `GET /api/v1/courses/{course_id}/assignments?bucket=upcoming&order_by=due_at&per_page=50&include[]=submission`
-   - **Propósito:** Trae entregas pendientes con fecha límite (`due_at`), descripción y enlace directo.
+La app usa HTTP REST con `Authorization: Bearer`:
 
----
+1. `GET /api/v1/users/self`: valida token y obtiene nombre del perfil.
+2. `GET /api/v1/courses?enrollment_state=active&per_page=50`: obtiene cursos activos.
+3. `GET /api/v1/courses/{course_id}/assignments?bucket=upcoming&order_by=due_at&per_page=50&include[]=submission`: obtiene asignaciones próximas; las respuestas se convierten a tareas locales.
 
-#### 2.3 Flujo de Sincronización de Canvas
+Las solicitudes se hacen desde `CanvasService`; las páginas se siguen desde el encabezado `Link` con límite de páginas. Las tareas sincronizadas se mezclan con las locales preservando ocultamiento y estado completado. Las credenciales y la fecha de sincronización se guardan localmente; no hay servidor propio.
 
-```
-[Usuario / App Lifecycle]
-          │
-          ▼
-¿Conectado y pasaron > 15 min? (o manual / pull-to-refresh)
-          │
-          ├──► Sí: Inicia sincronización (indicador de rotación discreto en AppBar)
-          │        │
-          │        ├──► GET /api/v1/users/self (Valida token)
-          │        │
-          │        ├──► GET /api/v1/courses (Obtiene cursos activos)
-          │        │
-          │        ├──► GET /api/v1/courses/{id}/assignments (Trae entregas)
-          │        │
-          │        ├──► Merge con tareas locales:
-          │        │     • Si la tarea local tiene isHidden=true ──► Se omite (no reaparece).
-          │        │     • Si la tarea local ya está completada ──► Preserva estado completada.
-          │        │     • Si es nueva ──► Se inserta y programa notificación zonedSchedule.
-          │        │
-          │        ├──► Actualiza `lastCanvasSync = DateTime.now()` en SharedPreferences.
-          │        │
-          │        └──► En caso de error:
-          │             • Token expirado (401) ──► SnackBar breve: "Token expirado. Reconecta."
-          │             • Sin red (SocketException) ──► SnackBar breve: "Sin conexión a internet."
-          │             • No emite sonidos molestos ni interrumpe la UI.
-          │
-          └──► No: No realiza peticiones innecesarias.
-```
+#### 2.4 Notificaciones locales
+
+`flutter_local_notifications` programa recordatorios de tareas con `zonedSchedule`: una anticipación seleccionada para tareas locales y 1 día y 3 horas para tareas de Canvas (si la preferencia está activa). También muestra notificaciones locales para finalización de Pomodoro y logros. No hay Firebase Cloud Messaging ni notificaciones push remotas.

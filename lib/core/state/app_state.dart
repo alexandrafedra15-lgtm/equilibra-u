@@ -160,7 +160,6 @@ class AppState extends ChangeNotifier {
     userStats.studentName = uname;
     await storage.saveAuthUser(currentUser!);
     await storage.saveUserStats(userStats);
-    awardXp(100, reason: 'Cuenta creada');
     notifyListeners();
     return true;
   }
@@ -238,13 +237,16 @@ class AppState extends ChangeNotifier {
     await storage.clearAllData();
     canvasService.disconnect();
     currentUser = null;
-    healthMetrics = HealthMetrics();
+    _resetToEmptyAccountState();
+    await storage.saveHealthMetrics(healthMetrics);
+    await storage.saveUserStats(userStats);
+    notifyListeners();
+  }
+
+  void _resetToEmptyAccountState() {
+    healthMetrics = HealthMetrics.empty();
     healthEntries = [];
-    userStats = UserStats(
-      currentXp: 0,
-      achievements: UserStats.initialAchievements,
-    );
-    userStats.studentName = 'Invitado';
+    userStats = UserStats.empty();
     tasks = [];
     scheduleBlocks = [];
     lastCanvasSync = null;
@@ -252,7 +254,6 @@ class AppState extends ChangeNotifier {
     canvasRemindersEnabled = true;
     NotificationService().canvasRemindersEnabled = true;
     isSyncingCanvas = false;
-    notifyListeners();
   }
 
   void _initializeDefaultSchedule() {
@@ -328,6 +329,10 @@ class AppState extends ChangeNotifier {
 
   // Canvas Actions
   Future<void> connectAndSyncCanvas(String domain, String token, {bool demo = false}) async {
+    if (!demo && !canvasService.isConnected &&
+        (currentUser == null || currentUser!.isGuest)) {
+      await clearAllLocalData();
+    }
     isSyncingCanvas = true;
     notifyListeners();
 

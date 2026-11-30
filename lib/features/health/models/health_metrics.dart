@@ -20,6 +20,15 @@ class HealthMetrics {
     this.healthStreakDays = 4,
   });
 
+  HealthMetrics.empty()
+      : waterGlassesCurrent = 0,
+        waterGlassesTarget = 8,
+        sleepHoursLastNight = 0,
+        sleepHoursTarget = 8.0,
+        exerciseMinutesCurrent = 0,
+        exerciseMinutesTarget = 45,
+        healthStreakDays = 0;
+
   double get waterProgress =>
       (waterGlassesCurrent / (waterGlassesTarget > 0 ? waterGlassesTarget : 1)).clamp(0.0, 1.0);
 

@@ -405,7 +405,9 @@ class _HealthScreenState extends State<HealthScreen>
                             ),
                           ),
                           child: Text(
-                            '${metrics.sleepHoursLastNight} h',
+                            metrics.sleepHoursLastNight == 0
+                                ? 'Sin registrar'
+                                : '${metrics.sleepHoursLastNight} h',
                             key: ValueKey(metrics.sleepHoursLastNight),
                             style: AppTheme.metricNumberColored(Colors.white),
                           ),

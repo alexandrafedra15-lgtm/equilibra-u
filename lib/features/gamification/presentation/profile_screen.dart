@@ -10,6 +10,7 @@ import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
 import '../../../core/services/app_sound.dart';
 import '../../../core/widgets/plant_companion.dart';
+import '../../../core/copy/phrases.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AppState appState;
@@ -171,6 +172,16 @@ class ProfileScreen extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: Theme.of(context).textTheme.bodyMedium,
                         ),
+                        if (currentStats.currentXp == 0) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            AppPhrases.focusSuggestion(),
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                  color: AppTheme.textSecondary,
+                                ),
+                          ),
+                        ],
                       ],
                     ),
                   );

@@ -33,6 +33,23 @@ class UserStats {
     required this.achievements,
   });
 
+  factory UserStats.empty({String studentName = 'Invitado'}) => UserStats(
+        studentName: studentName,
+        university: '',
+        career: '',
+        currentSemester: '',
+        currentXp: 0,
+        studyStreakDays: 0,
+        achievements: UserStats.initialAchievements
+            .map((achievement) => UserAchievement(
+                  id: achievement.id,
+                  title: achievement.title,
+                  description: achievement.description,
+                  icon: achievement.icon,
+                ))
+            .toList(),
+      );
+
   int get currentLevel => (currentXp ~/ 300) + 1;
   int get xpInCurrentLevel => currentXp % 300;
   int get xpToNextLevel => 300;

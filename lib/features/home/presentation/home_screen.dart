@@ -596,7 +596,9 @@ class _TodayHeroCard extends StatelessWidget {
                 _buildMetricItem(
                   icon: Icons.nights_stay_rounded,
                   iconColor: const Color(0xFFB4A8F8),
-                  value: '${metrics.sleepHoursLastNight}h',
+                  value: metrics.sleepHoursLastNight == 0
+                      ? 'Sin registrar'
+                      : '${metrics.sleepHoursLastNight}h',
                   label: 'Sueño',
                   onTap: null,
                 ),

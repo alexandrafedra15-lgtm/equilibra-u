@@ -15,6 +15,7 @@ class StorageService {
   static const String _keyTasks = 'eq_tasks';
   static const String _keySchedule = 'eq_schedule';
   static const String _keyOnboardingDone = 'eq_onboarding_done';
+  static const String _keyUsageTourDone = 'eq_tour_done';
   static const String _keyAuthUser = 'eq_auth_user';
   static const String _keyCanvasUrl = 'eq_canvas_url';
   static const String _keyCanvasToken = 'eq_canvas_token';
@@ -92,6 +93,16 @@ class StorageService {
   Future<void> setOnboardingDone(bool done) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyOnboardingDone, done);
+  }
+
+  Future<bool> isUsageTourDone() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyUsageTourDone) ?? false;
+  }
+
+  Future<void> setUsageTourDone(bool done) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyUsageTourDone, done);
   }
 
   // ─── User Stats ─────────────────────────────────────────────────────────────

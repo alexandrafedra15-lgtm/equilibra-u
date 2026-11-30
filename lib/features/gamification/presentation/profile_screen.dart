@@ -11,6 +11,7 @@ import '../../../core/widgets/animated_widgets.dart';
 import '../../../core/services/app_sound.dart';
 import '../../../core/widgets/plant_companion.dart';
 import '../../../core/copy/phrases.dart';
+import '../../onboarding/presentation/usage_tour_overlay.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AppState appState;
@@ -386,9 +387,38 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
 
-            // ── Exportar ficha ────────────────────────────────────────
             FadeSlideIn(
               index: 6,
+              child: BounceTap(
+                onTap: () => _showUsageTour(context),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: AppTheme.tint(AppTheme.primary),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.menu_book_outlined,
+                          size: 18, color: AppTheme.primary),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Ver guía de uso',
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: AppTheme.primary,
+                            ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // ── Exportar ficha ────────────────────────────────────────
+            FadeSlideIn(
+              index: 7,
               child: BounceTap(
                 onTap: () => _showExportDialog(context),
                 child: Container(
@@ -418,7 +448,7 @@ class ProfileScreen extends StatelessWidget {
 
             // ── Cerrar sesión ─────────────────────────────────────────
             FadeSlideIn(
-              index: 7,
+              index: 8,
               child: BounceTap(
                 onTap: () async {
                   await appState.logout();
@@ -718,6 +748,21 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _showUsageTour(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => Dialog.fullscreen(
+        child: UsageTourOverlay(
+          onFinish: () async {
+            await appState.storage.setUsageTourDone(true);
+            if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+          },
         ),
       ),
     );

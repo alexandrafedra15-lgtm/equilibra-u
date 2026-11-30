@@ -6,6 +6,7 @@ import '../../tasks/presentation/tasks_screen.dart';
 import '../../schedule/presentation/schedule_screen.dart';
 import '../../health/presentation/health_screen.dart';
 import '../../gamification/presentation/profile_screen.dart';
+import '../../onboarding/presentation/usage_tour_overlay.dart';
 
 class MainScaffold extends StatefulWidget {
   final AppState appState;
@@ -19,6 +20,7 @@ class MainScaffold extends StatefulWidget {
 class _MainScaffoldState extends State<MainScaffold> with WidgetsBindingObserver {
   int _currentIndex = 0;
   bool _tabVisible = true;
+  bool _showUsageTour = false;
   late final List<Widget> _screens;
 
   static const List<Color> _moduleColors = [
@@ -40,6 +42,23 @@ class _MainScaffoldState extends State<MainScaffold> with WidgetsBindingObserver
       HealthScreen(appState: widget.appState),
       ProfileScreen(appState: widget.appState),
     ];
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeShowUsageTour());
+  }
+
+  Future<void> _maybeShowUsageTour() async {
+    final user = widget.appState.currentUser;
+    final hasLocalAccount = user != null && user.passwordHash.isNotEmpty;
+    final hasCanvasAccount = widget.appState.canvasService.isConnected &&
+        !widget.appState.canvasService.isDemoMode;
+    if (!hasLocalAccount && !hasCanvasAccount) return;
+
+    final isDone = await widget.appState.storage.isUsageTourDone();
+    if (mounted && !isDone) setState(() => _showUsageTour = true);
+  }
+
+  Future<void> _finishUsageTour() async {
+    await widget.appState.storage.setUsageTourDone(true);
+    if (mounted) setState(() => _showUsageTour = false);
   }
 
   @override
@@ -68,7 +87,9 @@ class _MainScaffoldState extends State<MainScaffold> with WidgetsBindingObserver
     return ListenableBuilder(
       listenable: widget.appState,
       builder: (context, _) {
-        return Scaffold(
+        return Stack(
+          children: [
+            Scaffold(
           backgroundColor: AppTheme.bgSand,
           body: AnimatedOpacity(
             opacity: _tabVisible ? 1.0 : 0.0,
@@ -158,6 +179,12 @@ class _MainScaffoldState extends State<MainScaffold> with WidgetsBindingObserver
               },
             ),
           ),
+            ),
+            if (_showUsageTour)
+              Positioned.fill(
+                child: UsageTourOverlay(onFinish: _finishUsageTour),
+              ),
+          ],
         );
       },
     );

@@ -9,6 +9,7 @@ import 'edit_profile_screen.dart';
 import '../../auth/presentation/login_screen.dart';
 import '../../../core/widgets/animated_widgets.dart';
 import '../../../core/services/app_sound.dart';
+import '../../../core/widgets/plant_companion.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AppState appState;
@@ -130,49 +131,50 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 12),
             FadeSlideIn(
               index: 1,
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: AppTheme.cardDecoration,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: AnimatedBuilder(
+                animation: appState,
+                builder: (context, _) {
+                  final currentStats = appState.userStats;
+                  return Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: AppTheme.cardDecoration,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Text(
-                          'Nivel ${stats.currentLevel}',
-                          style: Theme.of(context).textTheme.titleMedium,
+                        PlantCompanion(
+                          level: currentStats.currentLevel,
+                          size: 110,
                         ),
-                        AnimatedCounter(
-                          value: stats.currentXp,
-                          style: const TextStyle(
-                            fontFamily: AppTheme.fontSans,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
+                        const SizedBox(height: 8),
+                        Text(
+                          'Nivel ${currentStats.currentLevel}',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontFamily: AppTheme.fontSerif,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                        const SizedBox(height: 14),
+                        Shine(
+                          period: const Duration(milliseconds: 900),
+                          intensity: 0.35,
+                          once: true,
+                          child: AnimatedProgressBar(
+                            value: currentStats.levelProgress,
                             color: AppTheme.accentSand,
+                            height: 8,
+                            duration: const Duration(milliseconds: 1200),
                           ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '${currentStats.xpToNextLevel - currentStats.xpInCurrentLevel} XP para crecer',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.bodyMedium,
                         ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    Shine(
-                      period: const Duration(milliseconds: 900),
-                      intensity: 0.35,
-                      once: true,
-                      child: AnimatedProgressBar(
-                        value: stats.levelProgress,
-                        color: AppTheme.accentSand,
-                        height: 8,
-                        duration: const Duration(milliseconds: 1200),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${stats.xpToNextLevel - stats.xpInCurrentLevel} XP para el siguiente nivel',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
             ),
 

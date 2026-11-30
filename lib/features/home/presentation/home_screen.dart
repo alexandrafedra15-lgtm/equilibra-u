@@ -8,6 +8,7 @@ import '../../canvas/presentation/canvas_connect_dialog.dart';
 import '../../tasks/models/task_model.dart';
 import '../../pomodoro/presentation/pomodoro_screen.dart';
 import '../../../core/copy/phrases.dart';
+import '../../../core/widgets/plant_companion.dart';
 
 PageRoute _smoothRoute(Widget page) => PageRouteBuilder(
       pageBuilder: (_, anim, __) => page,
@@ -32,7 +33,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
   final List<_XpToastEntry> _xpToasts = [];
   int _prevXp = 0;
+  int _prevLevel = 1;
   int _toastId = 0;
+  bool _hasObservedInitialization = false;
 
   late AnimationController _logoCtrl;
   late Animation<double> _logoScale;
@@ -41,6 +44,8 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
   void initState() {
     super.initState();
     _prevXp = widget.appState.userStats.currentXp;
+    _prevLevel = widget.appState.userStats.currentLevel;
+    _hasObservedInitialization = widget.appState.isInitialized;
     widget.appState.addListener(_onStateChanged);
 
     _logoCtrl = AnimationController(
@@ -62,6 +67,15 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
 
   void _onStateChanged() {
     final newXp = widget.appState.userStats.currentXp;
+    final newLevel = widget.appState.userStats.currentLevel;
+    if (!_hasObservedInitialization) {
+      if (widget.appState.isInitialized) {
+        _hasObservedInitialization = true;
+        _prevXp = newXp;
+        _prevLevel = newLevel;
+      }
+      return;
+    }
     if (newXp > _prevXp) {
       final gained = newXp - _prevXp;
       final id = _toastId++;
@@ -69,7 +83,17 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
         _xpToasts.add(_XpToastEntry(id: id, amount: gained));
       });
     }
+    if (newLevel > _prevLevel && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tu planta creció'),
+          duration: Duration(seconds: 2),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
     _prevXp = newXp;
+    _prevLevel = newLevel;
   }
 
   void _removeToast(int id) {
@@ -189,34 +213,25 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                     animation: appState,
                     builder: (_, __) => Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+                        horizontal: 10,
+                        vertical: 5,
                       ),
                       decoration: AppTheme.cardDecoration,
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.bolt_rounded,
-                            color: AppTheme.accentSand,
-                            size: 16,
+                          PlantCompanion(
+                            level: appState.userStats.currentLevel,
+                            size: 28,
                           ),
-                          const SizedBox(width: 4),
-                          AnimatedCounter(
-                            value: appState.userStats.currentXp,
+                          const SizedBox(width: 5),
+                          Text(
+                            'Nivel ${appState.userStats.currentLevel}',
                             style: const TextStyle(
                               fontFamily: AppTheme.fontSans,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               color: AppTheme.textPrimary,
-                            ),
-                          ),
-                          const Text(
-                            ' XP',
-                            style: TextStyle(
-                              fontFamily: AppTheme.fontSans,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textSecondary,
                             ),
                           ),
                         ],

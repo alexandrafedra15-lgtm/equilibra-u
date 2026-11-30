@@ -240,7 +240,10 @@ class AppState extends ChangeNotifier {
     currentUser = null;
     healthMetrics = HealthMetrics();
     healthEntries = [];
-    userStats = UserStats(achievements: UserStats.initialAchievements);
+    userStats = UserStats(
+      currentXp: 0,
+      achievements: UserStats.initialAchievements,
+    );
     userStats.studentName = 'Invitado';
     tasks = [];
     scheduleBlocks = [];

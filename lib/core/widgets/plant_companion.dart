@@ -26,6 +26,9 @@ class PlantCompanion extends StatefulWidget {
 class _PlantCompanionState extends State<PlantCompanion>
     with SingleTickerProviderStateMixin {
   late final AnimationController _swayController;
+  late final AnimationController _growthController;
+  late final Animation<double> _growthScale;
+  late final Listenable _plantAnimations;
   Timer? _blinkTimer;
   Timer? _blinkEndTimer;
   Timer? _phraseTimer;
@@ -41,6 +44,23 @@ class _PlantCompanionState extends State<PlantCompanion>
       vsync: this,
       duration: const Duration(seconds: 4),
     );
+    _growthController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    );
+    _growthScale = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 1.2)
+            .chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 50,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.2, end: 1.0)
+            .chain(CurveTween(curve: Curves.easeOutBack)),
+        weight: 50,
+      ),
+    ]).animate(_growthController);
+    _plantAnimations = Listenable.merge([_swayController, _growthController]);
   }
 
   @override
@@ -55,6 +75,9 @@ class _PlantCompanionState extends State<PlantCompanion>
     super.didUpdateWidget(oldWidget);
     _updateMotion(widget.animate &&
         !(MediaQuery.maybeOf(context)?.disableAnimations ?? false));
+    if (widget.level > oldWidget.level && _motionEnabled) {
+      _growthController.forward(from: 0);
+    }
   }
 
   void _updateMotion(bool enabled) {
@@ -75,6 +98,8 @@ class _PlantCompanionState extends State<PlantCompanion>
     } else {
       _swayController.stop();
       _swayController.value = 0;
+      _growthController.stop();
+      _growthController.value = 0;
       _isBlinking = false;
     }
   }
@@ -96,31 +121,36 @@ class _PlantCompanionState extends State<PlantCompanion>
     _blinkEndTimer?.cancel();
     _phraseTimer?.cancel();
     _swayController.dispose();
+    _growthController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final tapTargetSize = math.max(widget.size, 48).toDouble();
     final duration =
         _motionEnabled ? const Duration(milliseconds: 250) : Duration.zero;
     return BounceTap(
       scaleFactor: 0.92,
       onTap: _onTap,
       child: SizedBox(
-        width: widget.size,
-        height: widget.size,
+        width: tapTargetSize,
+        height: tapTargetSize,
         child: Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
             AnimatedBuilder(
-              animation: _swayController,
+              animation: _plantAnimations,
               builder: (_, child) {
                 final angle = _motionEnabled
                     ? math.sin(_swayController.value * math.pi * 2) *
                         (1.5 * math.pi / 180)
                     : 0.0;
-                return Transform.rotate(angle: angle, child: child);
+                return Transform.scale(
+                  scale: _motionEnabled ? _growthScale.value : 1,
+                  child: Transform.rotate(angle: angle, child: child),
+                );
               },
               child: CustomPaint(
                 size: Size.square(widget.size),
@@ -131,8 +161,8 @@ class _PlantCompanionState extends State<PlantCompanion>
               ),
             ),
             Positioned(
-              left: -widget.size * 0.4,
-              right: -widget.size * 0.4,
+              left: -widget.size * 2.2,
+              right: -widget.size * 2.2,
               top: -widget.size * 0.08,
               child: IgnorePointer(
                 child: AnimatedOpacity(
@@ -140,7 +170,9 @@ class _PlantCompanionState extends State<PlantCompanion>
                   duration: duration,
                   child: Center(
                     child: Container(
-                      constraints: BoxConstraints(maxWidth: widget.size * 2.2),
+                      constraints: BoxConstraints(
+                        maxWidth: math.max(widget.size * 2.2, 150),
+                      ),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 6,

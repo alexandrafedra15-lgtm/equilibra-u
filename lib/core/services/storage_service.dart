@@ -50,6 +50,13 @@ class StorageService {
     await prefs.remove(_keyAuthUser);
   }
 
+  /// Borra todos los datos locales (para "olvidé mi contraseña").
+  Future<void> clearAllData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+    await _secureStorage.deleteAll();
+  }
+
   // ─── Onboarding ─────────────────────────────────────────────────────────────
   Future<bool> isOnboardingDone() async {
     final prefs = await SharedPreferences.getInstance();

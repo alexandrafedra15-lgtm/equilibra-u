@@ -84,79 +84,89 @@ class AppState extends ChangeNotifier {
   }
 
   // ─── Autenticación & Roles Estudiantiles ─────────────────────────────────────
+
+  /// Iniciar sesión con cuenta local (usuario + contraseña).
+  Future<bool> loginWithUsername({
+    required String username,
+    required String password,
+  }) async {
+    final uname = username.trim().toLowerCase();
+    final savedUser = await storage.loadAuthUser();
+
+    if (savedUser == null || savedUser.username.toLowerCase() != uname) {
+      return false;
+    }
+    if (savedUser.passwordHash.isEmpty) return false;
+
+    final isValid = SecurityUtils.verifyPassword(
+      plainPassword: password,
+      hashedPassword: savedUser.passwordHash,
+    );
+    if (!isValid) return false;
+
+    // Migrar hash antiguo (sin salt embebido) a formato nuevo
+    if (!savedUser.passwordHash.contains(':')) {
+      final newHash = SecurityUtils.hashPassword(password);
+      currentUser = savedUser.copyWith(passwordHash: newHash);
+      await storage.saveAuthUser(currentUser!);
+    } else {
+      currentUser = savedUser;
+    }
+
+    userStats.studentName = currentUser!.studentName;
+    userStats.university = currentUser!.university;
+    notifyListeners();
+    return true;
+  }
+
+  /// Registrar cuenta local nueva. Devuelve false si el usuario ya existe.
+  Future<bool> registerWithUsername({
+    required String username,
+    required String password,
+  }) async {
+    final uname = username.trim().toLowerCase();
+
+    // Si ya hay un usuario local con ese nombre, rechazar
+    final savedUser = await storage.loadAuthUser();
+    if (savedUser != null &&
+        savedUser.username.toLowerCase() == uname &&
+        savedUser.passwordHash.isNotEmpty) {
+      return false;
+    }
+
+    final hash = SecurityUtils.hashPassword(password);
+
+    currentUser = AuthUser(
+      username: uname,
+      studentName: uname,
+      university: '',
+      role: StudentRole.local,
+      passwordHash: hash,
+      isCanvasConnected: canvasService.isConnected,
+      createdAt: DateTime.now(),
+    );
+
+    userStats.studentName = uname;
+    await storage.saveAuthUser(currentUser!);
+    await storage.saveUserStats(userStats);
+    awardXp(100, reason: 'Cuenta creada');
+    notifyListeners();
+    return true;
+  }
+
+  /// Mantener compatibilidad con código existente que llama loginWithCredentials.
   Future<bool> loginWithCredentials({
     required String email,
     required String password,
     String? name,
     String? university,
   }) async {
-    final trimmedEmail = email.trim().toLowerCase();
-    final plainPass = password.trim();
-
-    // Si ya existe un usuario guardado para este email, verificar la contraseña
-    final savedUser = await storage.loadAuthUser();
-    if (savedUser != null &&
-        savedUser.email == trimmedEmail &&
-        savedUser.passwordHash.isNotEmpty) {
-      final isValid = SecurityUtils.verifyPassword(
-        plainPassword: plainPass,
-        hashedPassword: savedUser.passwordHash,
-      );
-      if (!isValid) {
-        return false;
-      }
-
-      // Si el hash guardado era del formato antiguo (sin salt aleatorio propio),
-      // regenerarlo con salt aleatorio nuevo (Random.secure, 16 bytes) y actualizar el almacenamiento.
-      if (!savedUser.passwordHash.contains(':')) {
-        final newHash = SecurityUtils.hashPassword(plainPass);
-        currentUser = savedUser.copyWith(passwordHash: newHash);
-        await storage.saveAuthUser(currentUser!);
-      } else {
-        currentUser = savedUser;
-      }
-
-      userStats.studentName = savedUser.studentName;
-      userStats.university = savedUser.university;
-      notifyListeners();
-      return true;
-    }
-
-    // Registro o primer inicio de sesión: genera hash con salt aleatorio
-    final hash = SecurityUtils.hashPassword(plainPass);
-
-    final displayName = name?.trim().isNotEmpty == true
-        ? name!.trim()
-        : (userStats.studentName.isNotEmpty
-            ? userStats.studentName
-            : trimmedEmail.split('@').first.replaceAll('.', ' '));
-    final uniName = university?.trim().isNotEmpty == true
-        ? university!.trim()
-        : userStats.university;
-
-    currentUser = AuthUser(
-      email: trimmedEmail,
-      studentName: displayName,
-      university: uniName,
-      role: StudentRole.institucional,
-      passwordHash: hash,
-      isCanvasConnected: canvasService.isConnected,
-      createdAt: DateTime.now(),
-    );
-
-    userStats.studentName = displayName;
-    userStats.university = uniName;
-
-    await storage.saveAuthUser(currentUser!);
-    await storage.saveUserStats(userStats);
-    awardXp(100, reason: 'Verificación de cuenta institucional');
-    notifyListeners();
-    return true;
+    return loginWithUsername(username: email, password: password);
   }
 
   Future<void> loginAsGuest() async {
     currentUser = AuthUser.guest();
-    userStats.studentName = currentUser!.studentName;
+    userStats.studentName = 'Invitado';
     await storage.saveAuthUser(currentUser!);
     await storage.saveUserStats(userStats);
     notifyListeners();
@@ -165,6 +175,19 @@ class AppState extends ChangeNotifier {
   Future<void> logout() async {
     currentUser = null;
     await storage.clearAuthUser();
+    notifyListeners();
+  }
+
+  /// Borra todos los datos locales (para "olvidé mi contraseña").
+  Future<void> clearAllLocalData() async {
+    currentUser = null;
+    await storage.clearAllData();
+    healthMetrics = HealthMetrics();
+    healthEntries = [];
+    userStats = UserStats(achievements: UserStats.initialAchievements);
+    tasks = [];
+    scheduleBlocks = [];
+    lastCanvasSync = null;
     notifyListeners();
   }
 
@@ -373,7 +396,9 @@ class AppState extends ChangeNotifier {
     if (currentUser != null) {
       currentUser = currentUser!.copyWith(
         isCanvasConnected: false,
-        role: StudentRole.invitado,
+        role: currentUser!.passwordHash.isNotEmpty
+            ? StudentRole.local
+            : StudentRole.invitado,
       );
       await storage.saveAuthUser(currentUser!);
     }

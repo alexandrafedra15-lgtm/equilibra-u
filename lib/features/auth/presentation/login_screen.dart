@@ -17,68 +17,138 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailController = TextEditingController(text: 'estudiante@uni.edu.pe');
-  final _passwordController = TextEditingController(text: 'clave_segura_2026');
-  final _nameController = TextEditingController(text: 'Alex R.');
-  final _formKey = GlobalKey<FormState>();
+  // ── Formularios ────────────────────────────────────────────────
+  final _signInKey = GlobalKey<FormState>();
+  final _signUpKey = GlobalKey<FormState>();
 
-  bool _obscurePassword = true;
+  final _usernameSignInCtrl = TextEditingController();
+  final _passwordSignInCtrl = TextEditingController();
+
+  final _usernameSignUpCtrl = TextEditingController();
+  final _passwordSignUpCtrl = TextEditingController();
+
+  bool _obscureSignIn = true;
+  bool _obscureSignUp = true;
   bool _isLoading = false;
-  bool _isSignUp = false;
+
+  // 'login' | 'register'
+  String _mode = 'login';
 
   @override
   void dispose() {
-    _emailController.dispose();
-    _passwordController.dispose();
-    _nameController.dispose();
+    _usernameSignInCtrl.dispose();
+    _passwordSignInCtrl.dispose();
+    _usernameSignUpCtrl.dispose();
+    _passwordSignUpCtrl.dispose();
     super.dispose();
   }
 
+  void _goToApp() {
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => MainScaffold(appState: widget.appState)),
+    );
+  }
+
+  // ── Iniciar sesión ─────────────────────────────────────────────
   Future<void> _handleLogin() async {
-    if (!_formKey.currentState!.validate()) return;
-
+    if (!_signInKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(milliseconds: 400));
 
-    final success = await widget.appState.loginWithCredentials(
-      email: _emailController.text,
-      password: _passwordController.text,
-      name: _isSignUp ? _nameController.text : null,
+    final success = await widget.appState.loginWithUsername(
+      username: _usernameSignInCtrl.text.trim(),
+      password: _passwordSignInCtrl.text,
     );
 
-    if (mounted) {
-      setState(() => _isLoading = false);
-      if (!success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Contraseña incorrecta. Inténtalo de nuevo.'),
-            duration: Duration(seconds: 4),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => MainScaffold(appState: widget.appState),
-        ),
-      );
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Usuario o contraseña incorrectos.'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 3),
+      ));
+      return;
     }
+    _goToApp();
   }
 
-  Future<void> _handleGuestAccess() async {
+  // ── Crear cuenta ───────────────────────────────────────────────
+  Future<void> _handleRegister() async {
+    if (!_signUpKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-    await widget.appState.loginAsGuest();
-    if (mounted) {
-      setState(() => _isLoading = false);
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (_) => MainScaffold(appState: widget.appState),
+
+    final success = await widget.appState.registerWithUsername(
+      username: _usernameSignUpCtrl.text.trim(),
+      password: _passwordSignUpCtrl.text,
+    );
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Ese usuario ya existe. Elige otro o inicia sesión.'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 3),
+      ));
+      return;
+    }
+    _goToApp();
+  }
+
+  // ── Olvidé mi contraseña ──────────────────────────────────────
+  Future<void> _handleForgotPassword() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Borrar datos locales'),
+        content: const Text(
+          'Esto eliminará tu cuenta local y todos los datos guardados en este dispositivo. '
+          'No se puede deshacer. ¿Continuar?',
         ),
-      );
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text(
+              'Borrar todo',
+              style: TextStyle(color: Colors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true) return;
+    setState(() => _isLoading = true);
+    await widget.appState.clearAllLocalData();
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+      content: Text('Datos borrados. Puedes crear una cuenta nueva.'),
+      behavior: SnackBarBehavior.floating,
+    ));
+  }
+
+  // ── Canvas ─────────────────────────────────────────────────────
+  Future<void> _handleCanvas() async {
+    await showDialog(
+      context: context,
+      builder: (_) => CanvasConnectDialog(appState: widget.appState),
+    );
+    if (widget.appState.canvasService.isConnected && mounted) {
+      _goToApp();
     }
   }
 
+  // ── UI ─────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -86,228 +156,63 @@ class _LoginScreenState extends State<LoginScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Logo & Brand Header
-                  const FadeSlideIn(
-                    delay: Duration(milliseconds: 0),
-                    child: Center(
-                      child: AppLogo(
-                        size: 72,
-                        showWordmark: true,
-                        showTagline: true,
-                      ),
-                    ),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Logo
+                const FadeSlideIn(
+                  delay: Duration(milliseconds: 0),
+                  child: Center(
+                    child: AppLogo(size: 68, showWordmark: true, showTagline: true),
                   ),
-                  const SizedBox(height: 24),
+                ),
+                const SizedBox(height: 28),
 
-                  // Role Badge
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 140),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: AppTheme.primary.withOpacity(0.08),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTheme.primary.withOpacity(0.2)),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Icon(Icons.verified_user_outlined, size: 16, color: AppTheme.primary),
-                          SizedBox(width: 6),
-                          Text(
-                            'Acceso Seguro para Estudiantes Universitarios',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                // Tarjeta principal
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 120),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    child: _mode == 'login' ? _buildLoginCard() : _buildRegisterCard(),
                   ),
-                  const SizedBox(height: 20),
+                ),
+                const SizedBox(height: 16),
 
-                  // Card Form
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 180),
-                    child: Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceCard,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppTheme.borderSubtle),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.03),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _isSignUp ? 'Crear Cuenta Institucional' : 'Iniciar Sesión',
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textMain,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-
-                          if (_isSignUp) ...[
-                            TextFormField(
-                              controller: _nameController,
-                              decoration: const InputDecoration(
-                                labelText: 'Nombre Completo',
-                                prefixIcon: Icon(Icons.person_outline, size: 20),
-                              ),
-                              validator: (v) =>
-                                  v == null || v.trim().isEmpty ? 'Ingresa tu nombre' : null,
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-
-                          // Email
-                          TextFormField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                              labelText: 'Correo Institucional',
-                              hintText: 'alumno@universidad.edu.pe',
-                              prefixIcon: Icon(Icons.school_outlined, size: 20),
-                            ),
-                            validator: (v) {
-                              if (v == null || v.trim().isEmpty) {
-                                return 'Ingresa tu correo universitario';
-                              }
-                              if (!v.contains('@')) {
-                                return 'Ingresa un correo válido';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 12),
-
-                          // Password
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            decoration: InputDecoration(
-                              labelText: 'Contraseña de Acceso',
-                              prefixIcon: const Icon(Icons.lock_outline, size: 20),
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                                  size: 20,
-                                  color: AppTheme.textSub,
-                                ),
-                                onPressed: () {
-                                  setState(() => _obscurePassword = !_obscurePassword);
-                                },
-                              ),
-                            ),
-                            validator: (v) {
-                              if (v == null || v.length < 6) {
-                                return 'Mínimo 6 caracteres';
-                              }
-                              return null;
-                            },
-                          ),
-                          const SizedBox(height: 8),
-
-                          // Security notice badge
-                          Row(
-                            children: const [
-                              Icon(Icons.shield_outlined, size: 12, color: AppTheme.healthWater),
-                              SizedBox(width: 4),
-                              Expanded(
-                                child: Text(
-                                  'Cifrado SHA-256: Tus claves nunca se guardan en texto plano.',
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    color: AppTheme.textSub,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 18),
-
-                          // Submit Button
-                          AppButton(
-                            text: _isSignUp
-                                ? 'Registrarme (+100 XP)'
-                                : 'Entrar como Estudiante Institucional',
-                            isLoading: _isLoading,
-                            width: double.infinity,
-                            onTap: _handleLogin,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-
-                  // Toggle Sign In / Sign Up
-                  Center(
-                    child: AppButton.text(
-                      text: _isSignUp
-                          ? '¿Ya tienes cuenta? Inicia Sesión'
-                          : '¿Nuevo estudiante? Regístrate aquí',
-                      height: 40,
-                      onTap: () => setState(() => _isSignUp = !_isSignUp),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Divider
-                  Row(
+                // Separador
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 200),
+                  child: Row(
                     children: const [
                       Expanded(child: Divider(color: AppTheme.borderSubtle)),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
-                          'O OTRAS OPCIONES',
-                          style: TextStyle(fontSize: 10, color: AppTheme.textSub, fontWeight: FontWeight.w700),
+                          'O',
+                          style: TextStyle(
+                              fontSize: 11,
+                              color: AppTheme.textSub,
+                              fontWeight: FontWeight.w600),
                         ),
                       ),
                       Expanded(child: Divider(color: AppTheme.borderSubtle)),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                ),
+                const SizedBox(height: 14),
 
-                  // Canvas LMS Quick Connect
-                  BounceTap(
-                    onTap: () async {
-                      await showDialog(
-                        context: context,
-                        builder: (_) => CanvasConnectDialog(appState: widget.appState),
-                      );
-                      if (widget.appState.canvasService.isConnected && mounted) {
-                        Navigator.of(context).pushReplacement(
-                          MaterialPageRoute(
-                            builder: (_) => MainScaffold(appState: widget.appState),
-                          ),
-                        );
-                      }
-                    },
+                // Conectar con Canvas
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 240),
+                  child: BounceTap(
+                    onTap: _handleCanvas,
                     child: Container(
-                      height: 44,
+                      height: 46,
                       decoration: BoxDecoration(
                         color: AppTheme.canvasBrand.withOpacity(0.08),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTheme.canvasBrand.withOpacity(0.2)),
+                        border: Border.all(
+                            color: AppTheme.canvasBrand.withOpacity(0.25)),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -315,9 +220,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           Icon(Icons.school, size: 18, color: AppTheme.canvasBrand),
                           SizedBox(width: 8),
                           Text(
-                            'Sincronizar directamente con Canvas LMS',
+                            'Conectar con Canvas',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13,
                               fontWeight: FontWeight.w700,
                               color: AppTheme.canvasBrand,
                             ),
@@ -326,41 +231,257 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
+                ),
+                const SizedBox(height: 10),
 
-                  // Guest Mode Access
-                  BounceTap(
-                    onTap: _handleGuestAccess,
-                    child: Container(
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppTheme.borderSubtle),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: const [
-                          Icon(Icons.person_outline, size: 18, color: AppTheme.textSub),
-                          SizedBox(width: 8),
-                          Text(
-                            'Continuar como Estudiante Invitado (Modo Local)',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.textSub,
-                            ),
-                          ),
-                        ],
+                // Rol invitado
+                FadeSlideIn(
+                  delay: const Duration(milliseconds: 280),
+                  child: Center(
+                    child: TextButton(
+                      onPressed: _isLoading
+                          ? null
+                          : () async {
+                              setState(() => _isLoading = true);
+                              await widget.appState.loginAsGuest();
+                              if (mounted) {
+                                setState(() => _isLoading = false);
+                                _goToApp();
+                              }
+                            },
+                      child: const Text(
+                        'Explorar sin cuenta',
+                        style: TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.textSub,
+                            fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  // ── Tarjeta login ──────────────────────────────────────────────
+  Widget _buildLoginCard() {
+    return _card(
+      key: const ValueKey('login'),
+      child: Form(
+        key: _signInKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Iniciar sesion',
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textMain),
+            ),
+            const SizedBox(height: 14),
+
+            // Usuario
+            TextFormField(
+              controller: _usernameSignInCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Usuario',
+                prefixIcon: Icon(Icons.person_outline, size: 20),
+              ),
+              validator: (v) =>
+                  v == null || v.trim().isEmpty ? 'Ingresa tu usuario' : null,
+            ),
+            const SizedBox(height: 10),
+
+            // Contrasena
+            TextFormField(
+              controller: _passwordSignInCtrl,
+              obscureText: _obscureSignIn,
+              decoration: InputDecoration(
+                labelText: 'Contrasena',
+                prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureSignIn
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 20,
+                    color: AppTheme.textSub,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscureSignIn = !_obscureSignIn),
+                ),
+              ),
+              validator: (v) =>
+                  v == null || v.length < 6 ? 'Minimo 6 caracteres' : null,
+            ),
+            const SizedBox(height: 18),
+
+            AppButton(
+              text: 'Entrar',
+              isLoading: _isLoading,
+              width: double.infinity,
+              onTap: _handleLogin,
+            ),
+            const SizedBox(height: 10),
+
+            // Olvidé contraseña + crear cuenta
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                TextButton(
+                  onPressed: _isLoading ? null : _handleForgotPassword,
+                  style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32)),
+                  child: const Text(
+                    'Olvide mi contrasena',
+                    style: TextStyle(fontSize: 12, color: AppTheme.textSub),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _isLoading
+                      ? null
+                      : () => setState(() => _mode = 'register'),
+                  style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32)),
+                  child: const Text(
+                    'Crear cuenta',
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.primary),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Tarjeta registro ───────────────────────────────────────────
+  Widget _buildRegisterCard() {
+    return _card(
+      key: const ValueKey('register'),
+      child: Form(
+        key: _signUpKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Crear cuenta',
+              style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textMain),
+            ),
+            const SizedBox(height: 14),
+
+            // Usuario
+            TextFormField(
+              controller: _usernameSignUpCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Usuario',
+                prefixIcon: Icon(Icons.person_outline, size: 20),
+              ),
+              validator: (v) =>
+                  v == null || v.trim().isEmpty ? 'Ingresa un usuario' : null,
+            ),
+            const SizedBox(height: 10),
+
+            // Contrasena
+            TextFormField(
+              controller: _passwordSignUpCtrl,
+              obscureText: _obscureSignUp,
+              decoration: InputDecoration(
+                labelText: 'Contrasena (min. 6 caracteres)',
+                prefixIcon: const Icon(Icons.lock_outline, size: 20),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureSignUp
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    size: 20,
+                    color: AppTheme.textSub,
+                  ),
+                  onPressed: () =>
+                      setState(() => _obscureSignUp = !_obscureSignUp),
+                ),
+              ),
+              validator: (v) =>
+                  v == null || v.length < 6 ? 'Minimo 6 caracteres' : null,
+            ),
+            const SizedBox(height: 6),
+
+            // Nota seguridad
+            Row(
+              children: const [
+                Icon(Icons.shield_outlined,
+                    size: 11, color: AppTheme.healthWater),
+                SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    'Contrasena guardada con hash + salt. Nunca en texto plano.',
+                    style: TextStyle(fontSize: 10, color: AppTheme.textSub),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+
+            AppButton(
+              text: 'Registrarme',
+              isLoading: _isLoading,
+              width: double.infinity,
+              onTap: _handleRegister,
+            ),
+            const SizedBox(height: 10),
+
+            Center(
+              child: TextButton(
+                onPressed:
+                    _isLoading ? null : () => setState(() => _mode = 'login'),
+                style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero, minimumSize: const Size(0, 32)),
+                child: const Text(
+                  'Ya tengo cuenta',
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.primary),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card({required Widget child, Key? key}) {
+    return Container(
+      key: key,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.borderSubtle),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 }

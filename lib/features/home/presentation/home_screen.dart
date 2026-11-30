@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/state/app_state.dart';
@@ -170,75 +172,96 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                   ),
                 ),
                 actions: [
-                  BounceTap(
-                    onTap: () => Navigator.of(context).push(
-                      _smoothRoute(PomodoroScreen(appState: appState)),
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppTheme.surfaceCard,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: AppTheme.borderSubtle,
-                          width: 1,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.timer_outlined,
-                            color: AppTheme.tomato,
-                            size: 15,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Foco',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                  color: AppTheme.textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 12,
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final actionsWidth =
+                          math.min(constraints.maxWidth, 260.0).toDouble();
+                      return SizedBox(
+                        width: actionsWidth,
+                        child: Row(
+                          children: [
+                          BounceTap(
+                            onTap: () => Navigator.of(context).push(
+                              _smoothRoute(PomodoroScreen(appState: appState)),
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 7,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppTheme.surfaceCard,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: AppTheme.borderSubtle,
+                                  width: 1,
                                 ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  AnimatedBuilder(
-                    animation: appState,
-                    builder: (_, __) => Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: AppTheme.cardDecoration,
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          PlantCompanion(
-                            level: appState.userStats.currentLevel,
-                            size: 28,
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            'Nivel ${appState.userStats.currentLevel}',
-                            style: const TextStyle(
-                              fontFamily: AppTheme.fontSans,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: AppTheme.textPrimary,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.timer_outlined,
+                                    color: AppTheme.tomato,
+                                    size: 15,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Foco',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                          color: AppTheme.textPrimary,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 12,
+                                        ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: AnimatedBuilder(
+                                animation: appState,
+                                builder: (_, __) => Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: AppTheme.cardDecoration,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      PlantCompanion(
+                                        level: appState.userStats.currentLevel,
+                                        size: 28,
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        'Nivel ${appState.userStats.currentLevel}',
+                                        style: const TextStyle(
+                                          fontFamily: AppTheme.fontSans,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppTheme.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                  const SizedBox(width: AppTheme.screenPaddingHorizontal),
                 ],
                 flexibleSpace: LayoutBuilder(
                   builder: (context, constraints) {

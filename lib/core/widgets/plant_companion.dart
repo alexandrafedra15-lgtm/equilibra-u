@@ -24,7 +24,7 @@ class PlantCompanion extends StatefulWidget {
 }
 
 class _PlantCompanionState extends State<PlantCompanion>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _swayController;
   late final AnimationController _growthController;
   late final Animation<double> _growthScale;

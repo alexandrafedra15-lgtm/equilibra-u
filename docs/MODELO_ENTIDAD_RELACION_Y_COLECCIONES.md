@@ -14,11 +14,10 @@ erDiagram
     CUENTA_LOCAL ||--|| METRICAS_SALUD : "registra"
     CUENTA_LOCAL ||--o{ ENTRADA_HABITO : "registra"
     CUENTA_LOCAL ||--o| CONEXION_CANVAS : "puede vincular"
-    DISPOSITIVO ||--|| PREFERENCIAS : "mantiene"
-    CONEXION_CANVAS }o--o{ TAREA : "importa"
+    CONEXION_CANVAS ||--o{ TAREA : "importa"
 
     CUENTA_LOCAL {
-        string username "Identificador local"
+        string username PK "Identificador local (PK conceptual)"
         string studentName "Nombre de pantalla"
         string university "Institución, opcional"
         int role "invitado, local o institucional"
@@ -89,10 +88,6 @@ erDiagram
         datetime lastSync "Última sincronización"
     }
 
-    DISPOSITIVO {
-        string id "Dispositivo local"
-    }
-
     PREFERENCIAS {
         boolean onboardingDone "eq_onboarding_done"
         boolean usageTourDone "eq_tour_done"
@@ -102,7 +97,7 @@ erDiagram
     }
 ```
 
-`CUENTA_LOCAL` y las colecciones no contienen `user_email` ni referencias FK: el estado pertenece a la instalación local. `courseName` es texto en `TaskModel`; `CanvasCourse` y `CanvasAssignment` son modelos de respuesta en memoria, no colecciones persistidas. Los logros tienen definiciones estáticas en `UserStats.initialAchievements`; se persisten sus IDs desbloqueados dentro de `eq_user_stats`, no como registros independientes.
+`CUENTA_LOCAL` y las colecciones no contienen `user_email` ni referencias FK: el estado pertenece a la instalación local. `username` es un identificador conceptual, no una PK SQL. `PREFERENCIAS` agrupa claves de ámbito de cuenta y de dispositivo; no hay un ID de dispositivo persistido. `courseName` es texto en `TaskModel`; `CanvasCourse` y `CanvasAssignment` son modelos de respuesta en memoria, no colecciones persistidas. Los logros tienen definiciones estáticas en `UserStats.initialAchievements`; se persisten sus IDs desbloqueados dentro de `eq_user_stats`, no como registros independientes.
 
 ### 2. Persistencia y APIs
 
